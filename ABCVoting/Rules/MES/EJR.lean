@@ -35,16 +35,23 @@ lemma committee_card : w.committee.card = w.num_rounds := by
 lemma mem_already_selected_iff (t : Fin w.num_rounds) (c : C) :
     c ∈ (w.rounds t).already_selected ↔ ∃ s : Fin w.num_rounds, s.val < t.val ∧
       (w.rounds s).selected = c := by
-  induction' hn : t.val with n ih generalizing t
-  · -- Base case: t = 0, already_selected = ∅
-    have hpos : w.num_rounds > 0 := t.pos
-    have ht0 : t = ⟨0, hpos⟩ := Fin.ext hn
+  induction h : t.val generalizing t with
+  | zero =>
+    -- Base case: t = 0, already_selected = ∅
+    have hpos : w.num_rounds > 0 := by
+      have := t.isLt
+      simpa [h] using this
+    have ht0 : t = ⟨0, hpos⟩ := Fin.ext h
     rw [ht0, w.initial_already_selected hpos]
     simp only [Finset.notMem_empty, false_iff, not_exists, not_and]
     intro s hs_lt
     omega
-  · -- Inductive case: t.val = n + 1
-    have hn_lt : n < w.num_rounds := by omega
+  | succ n ih =>
+    -- Inductive case: t.val = n + 1
+    have hn : t.val = n + 1 := h
+    have hn_lt : n < w.num_rounds := by
+      have hlt : n + 1 < w.num_rounds := by simpa [hn] using t.isLt
+      exact Nat.lt_of_succ_lt hlt
     let t' : Fin w.num_rounds := ⟨n, hn_lt⟩
     have ht_lt : n + 1 < w.num_rounds := by omega
     have ht_eq : t = ⟨n + 1, ht_lt⟩ := Fin.ext hn
@@ -285,15 +292,17 @@ lemma paying_rounds_card_eq_utility (w : MESWitness V C inst) (i : V) :
 lemma final_budget_eq (w : MESWitness V C inst) (i : V) (hi : i ∈ inst.voters) :
     w.final_budgets i = 1 - total_paid w i := by
   unfold total_paid
-  cases' Nat.eq_zero_or_pos w.num_rounds with h0 hpos
-  · -- No rounds: final_budgets = 1, sum is empty
+  cases Nat.eq_zero_or_pos w.num_rounds with
+  | inl h0 =>
+    -- No rounds: final_budgets = 1, sum is empty
     have huniv : (Finset.univ : Finset (Fin w.num_rounds)) = ∅ := by
       rw [h0]; rfl
     simp only [huniv, Finset.sum_empty, sub_zero]
     have hfinal := w.final_budgets_correct
     simp only [h0] at hfinal
     exact congrFun hfinal i
-  · -- At least one round: use induction to track budget
+  | inr hpos =>
+    -- At least one round: use induction to track budget
     -- We'll prove by strong induction that end_budgets after round t equals
     -- 1 minus sum of payments through round t
     have hlast : w.num_rounds - 1 < w.num_rounds := Nat.sub_lt hpos Nat.one_pos
@@ -304,9 +313,10 @@ lemma final_budget_eq (w : MESWitness V C inst) (i : V) (hi : i ∈ inst.voters)
           then min (w.rounds s).selected_rho ((w.rounds s).start_budgets i)
           else 0 := by
       intro t
-      induction' hn : t.val with n ih_n generalizing t
-      · -- Base case: t = 0
-        have ht0 : t = ⟨0, t.pos⟩ := Fin.ext hn
+      induction h : t.val generalizing t with
+      | zero =>
+        -- Base case: t = 0
+        have ht0 : t = ⟨0, t.pos⟩ := Fin.ext h
         rw [ht0]
         -- start_budgets at round 0 is 1
         have hstart : (w.rounds ⟨0, t.pos⟩).start_budgets i = 1 := by
@@ -322,10 +332,12 @@ lemma final_budget_eq (w : MESWitness V C inst) (i : V) (hi : i ∈ inst.voters)
           omega
         rw [hfilt, Finset.sum_singleton]
         simp only [hstart]; split_ifs with h <;> ring
-      · -- Inductive case: t.val = n + 1
+      | succ n ih_n =>
+        -- Inductive case: t.val = n + 1
+        have hn : t.val = n + 1 := h
         have hn_lt : n < w.num_rounds := by omega
         let t' : Fin w.num_rounds := ⟨n, hn_lt⟩
-        have ih := ih_n t' rfl
+        have ih := ih_n t'
         -- Link: end of t' = start of t
         have hlink : (w.rounds t').end_budgets i = (w.rounds t).start_budgets i := by
           have hsucc : t'.val + 1 < w.num_rounds := by simp only [t']; omega
@@ -335,7 +347,7 @@ lemma final_budget_eq (w : MESWitness V C inst) (i : V) (hi : i ∈ inst.voters)
           exact congrFun hlinked i
         -- Use evolution at round t
         have hevol := (w.rounds t).budget_evolution i hi
-        rw [hevol, ← hlink, ih]
+        rw [hevol, ← hlink, ih rfl]
         -- Filter for ≤ t.val = filter for ≤ n ∪ {t}
         have hfilt : Finset.univ.filter (fun s : Fin w.num_rounds => s.val ≤ t.val) =
             Finset.univ.filter (fun s : Fin w.num_rounds => s.val ≤ n) ∪ {t} := by
@@ -351,7 +363,7 @@ lemma final_budget_eq (w : MESWitness V C inst) (i : V) (hi : i ∈ inst.voters)
         -- Express start_budgets in terms of sum
         have hstart_eq : (w.rounds t).start_budgets i = 1 - ∑ x ∈ Finset.univ.filter (fun s : Fin w.num_rounds => s.val ≤ n),
             if (w.rounds x).selected ∈ inst.approves i then min (w.rounds x).selected_rho ((w.rounds x).start_budgets i) else 0 := by
-          rw [← hlink, ih]
+          rw [← hlink, ih rfl]
         split_ifs with h
         · simp only [← hstart_eq]; linarith
         · ring
@@ -370,12 +382,14 @@ lemma final_budget_eq (w : MESWitness V C inst) (i : V) (hi : i ∈ inst.voters)
 lemma final_budget_nonneg (w : MESWitness V C inst) (i : V) (hi : i ∈ inst.voters) :
     w.final_budgets i ≥ 0 := by
   have hfinal := w.final_budgets_correct
-  cases' Nat.eq_zero_or_pos w.num_rounds with h0 hpos
-  · -- No rounds: final_budgets = 1
+  cases Nat.eq_zero_or_pos w.num_rounds with
+  | inl h0 =>
+    -- No rounds: final_budgets = 1
     simp only [h0] at hfinal
     rw [congrFun hfinal i]
     norm_num
-  · -- At least one round: final_budgets = end_budgets of last round
+  | inr hpos =>
+    -- At least one round: final_budgets = end_budgets of last round
     simp only [hpos, dite_true] at hfinal
     rw [congrFun hfinal i]
     -- end_budgets = start_budgets - payment (or unchanged)

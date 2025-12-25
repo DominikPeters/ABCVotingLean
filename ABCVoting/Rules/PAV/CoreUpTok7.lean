@@ -463,7 +463,7 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
   have hConst2 :
       (↑(#(W \ T)) : ℚ) * ((↑(#(T \ W)) : ℚ) * harmonic #(W ∩ inst.approves i)) =
         ∑ x ∈ W \ T, ∑ y ∈ T \ W, harmonic #(W ∩ inst.approves i) := by
-    simp [Finset.sum_const, nsmul_eq_mul, mul_assoc, mul_left_comm, mul_comm]
+    simp [Finset.sum_const, nsmul_eq_mul]
   -- Reduce to the sum of harmonic differences for voter `i`.
   have hDiff :
       (∑ x ∈ W \ T, ∑ y ∈ T \ W, harmonic #(insert y (W \ {x}) ∩ inst.approves i)) -
@@ -531,7 +531,7 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
       simpa using (harmonic_succ_sub u)
     have hDec : harmonic (u - 1) - harmonic u = - (1 / u) := by
       by_cases hu0 : u = 0
-      · simp [hu0, harmonic, sub_eq_add_neg]
+      · simp [hu0, harmonic]
       · have hu1 : 1 ≤ u := by
           -- `u ≠ 0` implies `0 < u` and hence `1 ≤ u`
           have : 0 < u := Nat.pos_of_ne_zero hu0
@@ -605,7 +605,7 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
         -- `(W \ {x}) ∩ Ai = (W ∩ Ai) \ {x}`
         have hEq : (W \ {x}) ∩ Ai = (W ∩ Ai) \ {x} := by
           ext z
-          simp [Finset.mem_inter, Finset.mem_sdiff, and_left_comm, and_assoc, and_comm]
+          simp [Finset.mem_inter, Finset.mem_sdiff, and_assoc, and_comm]
         -- and `x` is not in `W ∩ Ai`, so the erase is unchanged
         have : (W ∩ Ai) \ {x} = (W ∩ Ai) := by
           simpa [Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem hx_not]
@@ -639,7 +639,7 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
         have hx_mem : x ∈ W ∩ Ai := by simpa [Finset.mem_inter, hxW, hxA]
         have hEq : (W \ {x}) ∩ Ai = (W ∩ Ai) \ {x} := by
           ext z
-          simp [Finset.mem_inter, Finset.mem_sdiff, and_left_comm, and_assoc, and_comm]
+          simp [Finset.mem_inter, Finset.mem_sdiff, and_assoc, and_comm]
         -- rewrite to erase and use `card_erase_of_mem`
         have : ((W ∩ Ai) \ {x}).card = u - 1 := by
           simp [Finset.sdiff_singleton_eq_erase, u, Finset.card_erase_of_mem hx_mem]
@@ -665,7 +665,7 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
       have hx_mem : x ∈ W ∩ Ai := by simpa [Finset.mem_inter, hxW, hxA]
       have hEq1 : (W \ {x}) ∩ Ai = (W ∩ Ai) \ {x} := by
         ext z
-        simp [Finset.mem_inter, Finset.mem_sdiff, and_left_comm, and_assoc, and_comm]
+        simp [Finset.mem_inter, Finset.mem_sdiff, and_assoc, and_comm]
       have hremove : #((W \ {x}) ∩ Ai) = u - 1 := by
         simpa [hEq1, Finset.sdiff_singleton_eq_erase, u, Finset.card_erase_of_mem hx_mem]
       have hEq2 : insert y (W \ {x}) ∩ Ai = insert y ((W \ {x}) ∩ Ai) := by
@@ -708,7 +708,7 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
           simpa [Finset.mem_inter, hxW, hxA]
         have hEq : (W \ {x}) ∩ Ai = (W ∩ Ai) \ {x} := by
           ext z
-          simp [Finset.mem_inter, Finset.mem_sdiff, and_left_comm, and_assoc, and_comm]
+          simp [Finset.mem_inter, Finset.mem_sdiff, and_assoc, and_comm]
         have : (W ∩ Ai) \ {x} = (W ∩ Ai) := by
           simpa [Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem hx_not]
         simpa [u, hEq, this]
@@ -745,7 +745,7 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
         rw [← hY]
         simpa [Finset.sum_union hYdisj, add_assoc, add_comm, add_left_comm]
       -- Apply the `Y` split and distribute over `+`.
-      simp [hYsplit', Finset.sum_add_distrib, add_assoc, add_left_comm, add_comm]
+      simp [hYsplit', Finset.sum_add_distrib, add_left_comm, add_comm]
 
     -- Evaluate each block.
     rw [hSplitX]
@@ -974,11 +974,11 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
     have hLeft :
         0 ≤ (∑ i ∈ S, rhs) + (∑ i ∈ inst.voters \ S, (-(tMinus : ℚ))) := by
       have hS_const : (∑ _i ∈ S, rhs) = (S.card : ℚ) * rhs := by
-        simp [Finset.sum_const, nsmul_eq_mul, mul_assoc]
+        simp [Finset.sum_const, nsmul_eq_mul]
       have hComp_const :
           (∑ _i ∈ inst.voters \ S, (-(tMinus : ℚ))) =
             ((inst.voters \ S).card : ℚ) * (-(tMinus : ℚ)) := by
-        simp [Finset.sum_const, nsmul_eq_mul, mul_assoc]
+        simp [Finset.sum_const, nsmul_eq_mul]
       have htminus_nonneg : (0 : ℚ) ≤ (tMinus : ℚ) := Nat.cast_nonneg _
 
       -- From ℓ-large and `T.card ≤ l`, we get `n * |T| ≤ |S| * k`.
@@ -1019,7 +1019,7 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
               ((inst.voters \ S).card : ℚ) * (-(tMinus : ℚ))
             =
           (tMinus : ℚ) * ((S.card : ℚ) * (k : ℚ) / T.card - inst.voters.card) := by
-        simp [core_rhs, hcard_sdiff, div_eq_mul_inv, sub_eq_add_neg, mul_assoc, mul_left_comm, mul_comm]
+        simp [core_rhs, hcard_sdiff, div_eq_mul_inv, sub_eq_add_neg, mul_assoc, mul_comm]
         ring
       -- `tMinus ≥ 0` and the coefficient is ≥ 0.
       rw [hS_const, hComp_const, this]
