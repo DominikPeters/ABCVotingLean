@@ -1,5 +1,8 @@
-import ABCVoting.Impossibilities.DongLederer.Regions
-import ABCVoting.Impossibilities.DongLederer.Disjointify
+import Mathlib.Data.Nat.Cast.Basic
+import Mathlib.Data.Rat.Cast.Defs
+
+import ABCVoting.Characterizations.DongLederer.Regions
+import ABCVoting.Characterizations.DongLederer.Disjointify
 
 namespace DongLederer
 
@@ -105,8 +108,13 @@ lemma profileVectorRat_duplicateProfileDisjoint (P : Profile ℕ C) :
                         (mul_add (profileVectorRat P A) (1 : ℚ) ((n + 1 : ℕ) : ℚ)).symm
         _ = profileVectorRat P A * ((n + 2 : ℕ) : ℚ) := by
             have hnat : (1 : ℚ) + ((n + 1 : ℕ) : ℚ) = ((n + 2 : ℕ) : ℚ) := by
-              simp [Nat.cast_add, Nat.cast_one]
-              ring
+              calc
+                (1 : ℚ) + ((n + 1 : ℕ) : ℚ) = ((n + 1 : ℕ) : ℚ) + 1 := by
+                  simp [add_comm]
+                _ = ((n + 1 + 1 : ℕ) : ℚ) := by
+                  simpa [Nat.cast_add, Nat.cast_one]
+                _ = ((n + 2 : ℕ) : ℚ) := by
+                  simp [Nat.add_assoc]
             rw [hnat]
         _ = ((n + 2 : ℕ) : ℚ) * profileVectorRat P A := by
             simp [mul_comm]

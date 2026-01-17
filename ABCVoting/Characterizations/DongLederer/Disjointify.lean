@@ -4,7 +4,7 @@ import Mathlib.Data.Finset.Interval
 import Mathlib.Data.Finset.Sort
 import Mathlib.Logic.Equiv.Basic
 
-import ABCVoting.Impossibilities.DongLederer.Profiles
+import ABCVoting.Characterizations.DongLederer.Profiles
 
 open Finset
 

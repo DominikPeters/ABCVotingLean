@@ -2,8 +2,12 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Image
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Prod
+import Mathlib.Data.Fintype.Basic
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Nat.Cast.Basic
+import Mathlib.Data.Rat.Defs
 
-import ABCVoting.Impossibilities.DongLederer.Profiles
+import ABCVoting.Characterizations.DongLederer.Profiles
 
 open Finset
 
@@ -92,7 +96,7 @@ lemma profileVectorRat_duplicate (P : Profile V C) (n : ℕ) (hpos : 0 < n) :
     profileVectorRat (duplicateProfile P n hpos) =
       fun A => (n : ℚ) * profileVectorRat P A := by
   funext A
-  simp [profileVectorRat, countBallot_duplicate, Nat.cast_mul, mul_comm]
+  simp [profileVectorRat, countBallot_duplicate, mul_comm]
 
 -- ============================================================================
 -- Disjoint sum over different voter types
@@ -177,7 +181,7 @@ lemma profileVectorRat_sumProfiles {V' : Type*} [DecidableEq V']
     profileVectorRat (Profile.sumProfiles P Q hcand) =
       fun A => profileVectorRat P A + profileVectorRat Q A := by
   funext A
-  simp [profileVectorRat, countBallot_sumProfiles, Nat.cast_add]
+  simp [profileVectorRat, countBallot_sumProfiles]
 
 lemma profileVectorRat_scaled_sum {V' : Type*} [DecidableEq V']
     (P : Profile V C) (Q : Profile V' C) (hcand : P.candidates = Q.candidates)
@@ -352,7 +356,7 @@ lemma profileVectorRat_add (P Q : Profile V C) (hcand : P.candidates = Q.candida
     profileVectorRat (Profile.add P Q hcand hdis) =
       fun A => profileVectorRat P A + profileVectorRat Q A := by
   funext A
-  simp [profileVectorRat, countBallot_add, Nat.cast_add]
+  simp [profileVectorRat, countBallot_add]
 
 lemma profileVectorRat_permuteVoters (π : Equiv.Perm V) (P : Profile V C) :
     profileVectorRat (Profile.permuteVoters π P) = profileVectorRat P := by

@@ -1,7 +1,7 @@
 import Mathlib.Data.Set.Lattice
 
-import ABCVoting.Impossibilities.DongLederer.Axioms
-import ABCVoting.Impossibilities.DongLederer.Vectors
+import ABCVoting.Characterizations.DongLederer.Axioms
+import ABCVoting.Characterizations.DongLederer.Vectors
 
 open Finset
 

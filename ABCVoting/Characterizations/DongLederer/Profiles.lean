@@ -1,6 +1,5 @@
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Image
-import Mathlib.Tactic
 
 open Finset
 
@@ -142,6 +141,25 @@ def permuteCommittee (τ : Equiv.Perm C) (W : Finset C) : Finset C :=
 /-- Apply a candidate permutation to a set of committees. -/
 def permuteCommittees (τ : Equiv.Perm C) (S : Finset (Finset C)) : Finset (Finset C) :=
   S.image (permuteCommittee τ)
+
+@[simp] lemma permuteCommittee_symm (τ : Equiv.Perm C) (W : Finset C) :
+    permuteCommittee τ (permuteCommittee τ.symm W) = W := by
+  simp [permuteCommittee, Finset.image_image]
+
+@[simp] lemma permuteCommittees_symm (τ : Equiv.Perm C) (S : Finset (Finset C)) :
+    permuteCommittees τ (permuteCommittees τ.symm S) = S := by
+  classical
+  ext W
+  constructor
+  · intro hW
+    rcases Finset.mem_image.mp hW with ⟨W', hW', rfl⟩
+    rcases Finset.mem_image.mp hW' with ⟨W0, hW0, rfl⟩
+    simpa using hW0
+  · intro hW
+    refine Finset.mem_image.mpr ?_
+    refine ⟨permuteCommittee τ.symm W, ?_, ?_⟩
+    · exact Finset.mem_image.mpr ⟨W, hW, rfl⟩
+    · simpa using (permuteCommittee_symm (τ := τ) (W := W))
 
 -- ============================================================================
 -- SUM OF PROFILES WITH DIFFERENT VOTER TYPES

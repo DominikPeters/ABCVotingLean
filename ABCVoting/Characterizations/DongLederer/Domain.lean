@@ -1,10 +1,14 @@
 import Mathlib.Data.Finset.Sigma
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Algebra.Group.End
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Logic.Equiv.Fintype
-import Mathlib.Tactic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 
-import ABCVoting.Impossibilities.DongLederer.Convexity
+import ABCVoting.Characterizations.DongLederer.Convexity
 
 namespace DongLederer
 
@@ -71,8 +75,65 @@ lemma profileVectorRat_ballotProfile (cand A : Finset C) (hA : A ∈ ballotSpace
   funext B
   simp [profileVectorRat, countBallot_ballotProfile]
 
-def Rule.BallotCountInvariant (f : Rule ℕ C) : Prop :=
-  ∀ P Q : Profile ℕ C, profileVectorRat P = profileVectorRat Q → f P = f Q
+def Rule.BallotCountInvariant (f : Rule ℕ C) (cand : Finset C) : Prop :=
+  ∀ P Q : Profile ℕ C, P.candidates = cand → Q.candidates = cand →
+    profileVectorRat P = profileVectorRat Q → f P = f Q
+
+lemma Rule.BallotCountInvariant.image (f : Rule ℕ C) (cand : Finset C) (τ : Equiv.Perm C)
+    (hbc : Rule.BallotCountInvariant f cand) (hneu : Rule.Neutral f) :
+    Rule.BallotCountInvariant f (cand.image τ) := by
+  intro P Q hPcand hQcand hvec
+  have hPcand' : (Profile.permuteCandidates τ.symm P).candidates = cand := by
+    simp [Profile.permuteCandidates, hPcand, Finset.image_image]
+  have hQcand' : (Profile.permuteCandidates τ.symm Q).candidates = cand := by
+    simp [Profile.permuteCandidates, hQcand, Finset.image_image]
+  have hvec' :
+      profileVectorRat (Profile.permuteCandidates τ.symm P) =
+        profileVectorRat (Profile.permuteCandidates τ.symm Q) := by
+    funext A
+    have hP := congrArg (fun f => f A) (profileVectorRat_permuteCandidates (τ := τ.symm) (P := P))
+    have hQ := congrArg (fun f => f A) (profileVectorRat_permuteCandidates (τ := τ.symm) (P := Q))
+    have hvecA := congrArg (fun f => f (A.image τ)) hvec
+    exact hP.trans (hvecA.trans hQ.symm)
+  have hbc' := hbc _ _ hPcand' hQcand' hvec'
+  have hP :
+      permuteCommittees τ (f (Profile.permuteCandidates τ.symm P)) = f P := by
+    have h := congrArg (permuteCommittees τ) (hneu P τ.symm)
+    classical
+    have hperm : permuteCommittees τ (permuteCommittees τ.symm (f P)) = f P := by
+      ext W
+      constructor
+      · intro hW
+        rcases Finset.mem_image.mp hW with ⟨W', hW', rfl⟩
+        rcases Finset.mem_image.mp hW' with ⟨W0, hW0, rfl⟩
+        simpa [permuteCommittee, Finset.image_image] using hW0
+      · intro hW
+        refine Finset.mem_image.mpr ?_
+        refine ⟨permuteCommittee τ.symm W, ?_, ?_⟩
+        · exact Finset.mem_image.mpr ⟨W, hW, rfl⟩
+        · simpa [permuteCommittee, Finset.image_image] using
+            (permuteCommittee_symm (τ := τ) (W := W))
+    exact h.trans hperm
+  have hQ :
+      permuteCommittees τ (f (Profile.permuteCandidates τ.symm Q)) = f Q := by
+    have h := congrArg (permuteCommittees τ) (hneu Q τ.symm)
+    classical
+    have hperm : permuteCommittees τ (permuteCommittees τ.symm (f Q)) = f Q := by
+      ext W
+      constructor
+      · intro hW
+        rcases Finset.mem_image.mp hW with ⟨W', hW', rfl⟩
+        rcases Finset.mem_image.mp hW' with ⟨W0, hW0, rfl⟩
+        simpa [permuteCommittee, Finset.image_image] using hW0
+      · intro hW
+        refine Finset.mem_image.mpr ?_
+        refine ⟨permuteCommittee τ.symm W, ?_, ?_⟩
+        · exact Finset.mem_image.mpr ⟨W, hW, rfl⟩
+        · simpa [permuteCommittee, Finset.image_image] using
+            (permuteCommittee_symm (τ := τ) (W := W))
+    exact h.trans hperm
+  have hPQ := congrArg (permuteCommittees τ) hbc'
+  simpa [hP, hQ] using hPQ
 
 def ballotsPos (cand : Finset C) (v : Finset C → ℕ) : Finset (Finset C) :=
   (ballotSpaceC cand).filter (fun A => 0 < v A)
@@ -474,7 +535,7 @@ lemma IsBallotVector.permute (cand : Finset C) (τ : Equiv.Perm C) (q : Vector C
   simpa [permuteVector] using hzero (A := A.image τ.symm) hA'
 
 lemma fullBallotProfile_winners (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
-    (hne : (ballotSpaceC cand).Nonempty) (hbc : Rule.BallotCountInvariant f)
+    (hne : (ballotSpaceC cand).Nonempty) (hbc : Rule.BallotCountInvariant f cand)
     (hneu : Rule.Neutral f) (hwf : Rule.WellFormed f k) :
     f (fullBallotProfile cand hne) = Committees (fullBallotProfile cand hne) k := by
   classical
@@ -509,9 +570,11 @@ lemma fullBallotProfile_winners (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
       have hperm : permuteVector τ (profileVectorRat P) = profileVectorRat P := by
         simpa [hPvec] using permuteVector_ballotVectorOne (cand := cand) (τ := τ) hτcand
       simpa [hperm] using hvec'
+    have hpermCand : (Profile.permuteCandidates τ P).candidates = cand := by
+      simp [Profile.permuteCandidates, hPcand, hτcand]
     have hperm :
         f (Profile.permuteCandidates τ P) = f P := by
-      exact hbc _ _ hvec
+      exact hbc _ _ hpermCand hPcand hvec
     have hWmem : W ∈ f (Profile.permuteCandidates τ P) := by
       have hmem' : W ∈ Profile.permuteCommittees τ (f P) := by
         have hmem'' : permuteCommittee τ W0 ∈ Profile.permuteCommittees τ (f P) :=
@@ -530,7 +593,7 @@ lemma fullBallotProfile_winners (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
 lemma gNat_neutral (f : Rule ℕ C) (cand : Finset C) (v : Finset C → ℕ)
     (hzero : ∀ A, A ∉ ballotSpaceC cand → v A = 0)
     (hpos : ∃ A ∈ ballotSpaceC cand, 0 < v A) (τ : Equiv.Perm C)
-    (hbc : Rule.BallotCountInvariant f) (hneu : Rule.Neutral f) :
+    (hbc : Rule.BallotCountInvariant f cand) (hneu : Rule.Neutral f) :
     gNat f (cand.image τ) (permuteVectorNat τ v)
         (permuteVectorNat_zero (cand := cand) (τ := τ) (v := v) hzero)
         (permuteVectorNat_pos (cand := cand) (τ := τ) (v := v) hpos) =
@@ -555,7 +618,18 @@ lemma gNat_neutral (f : Rule ℕ C) (cand : Finset C) (v : Finset C → ℕ)
       funext A
       simp [permuteVector, permuteVectorNat, hvecP]
     simpa [hpermVec, hvecP'] using hperm'
-  have hbc' : f (Profile.permuteCandidates τ P) = f P' := hbc _ _ hperm
+  have hbcτ : Rule.BallotCountInvariant f (cand.image τ) :=
+    Rule.BallotCountInvariant.image (f := f) (cand := cand) (τ := τ) hbc hneu
+  have hbc' : f (Profile.permuteCandidates τ P) = f P' := by
+    have hPcand : (Profile.permuteCandidates τ P).candidates = cand.image τ := by
+      simp [Profile.permuteCandidates, P,
+        profileOfNatVector_candidates (cand := cand) (v := v) (hzero := hzero) (hpos := hpos)]
+    have hP'cand : P'.candidates = cand.image τ := by
+      simpa [P'] using profileOfNatVector_candidates (cand := cand.image τ)
+        (v := permuteVectorNat τ v)
+        (hzero := permuteVectorNat_zero (cand := cand) (τ := τ) (v := v) hzero)
+        (hpos := permuteVectorNat_pos (cand := cand) (τ := τ) (v := v) hpos)
+    exact hbcτ _ _ hPcand hP'cand hperm
   have hneu' : f (Profile.permuteCandidates τ P) = permuteCommittees τ (f P) := hneu _ _
   have hEq : f P' = permuteCommittees τ (f P) := by
     exact hbc'.symm.trans hneu'
@@ -605,7 +679,7 @@ lemma gInt_committee (f : Rule ℕ C) (cand : Finset C) (z : VectorZ C)
 
 lemma gInt_neutral (f : Rule ℕ C) (cand : Finset C) (z : VectorZ C)
     (rep : IntRep cand z) (τ : Equiv.Perm C)
-    (hbc : Rule.BallotCountInvariant f) (hneu : Rule.Neutral f) :
+    (hbc : Rule.BallotCountInvariant f cand) (hneu : Rule.Neutral f) :
     gInt f (cand.image τ) (permuteVectorZ τ z) (IntRep.permute cand τ rep) =
       permuteCommittees τ (gInt f cand z rep) := by
   simpa [gInt, IntRep.permute] using
@@ -644,11 +718,13 @@ lemma IntRep.exists_of_support (cand : Finset C) (z : VectorZ C)
     have hle : -z A ≤ (m : ℤ) := hle_m A hA
     have hnonneg_m : 0 ≤ z A + (m : ℤ) := by
       have := add_le_add_left hle (z A)
-      simpa [add_left_comm, add_assoc] using this
+      simpa [add_comm, add_left_comm, add_assoc] using this
     have hle_mℓ : (m : ℤ) ≤ ℓ := by
       have : (m : ℤ) ≤ m + 1 := by linarith
       simpa [ℓ] using this
-    have hle' : z A + (m : ℤ) ≤ z A + (ℓ : ℤ) := add_le_add_left hle_mℓ (z A)
+    have hle' : z A + (m : ℤ) ≤ z A + (ℓ : ℤ) := by
+      have := add_le_add_left hle_mℓ (z A)
+      simpa [add_comm, add_left_comm, add_assoc] using this
     exact le_trans hnonneg_m hle'
   have hpos : ∃ A ∈ s, 0 < v A := by
     rcases hne with ⟨A, hA⟩
@@ -657,7 +733,7 @@ lemma IntRep.exists_of_support (cand : Finset C) (z : VectorZ C)
       have hle : -z A ≤ (m : ℤ) := hle_m A hA
       have hnonneg_m : 0 ≤ z A + (m : ℤ) := by
         have := add_le_add_left hle (z A)
-        simpa [add_left_comm, add_assoc] using this
+        simpa [add_comm, add_left_comm, add_assoc] using this
       have : (1 : ℤ) ≤ z A + (m : ℤ) + 1 := by linarith
       simpa [ℓ, add_assoc, add_left_comm, add_comm] using this
     have hleNat : 1 ≤ Int.toNat (z A + (ℓ : ℤ)) :=
@@ -736,7 +812,7 @@ lemma addBallots_pos (cand : Finset C) (v1 v2 : Finset C → ℕ)
   exact ⟨A, hA, hpos⟩
 
 lemma gNat_consistent (f : Rule ℕ C) (cand : Finset C) (hanon : Rule.Anonymous f)
-    (hcons : Rule.Consistent f) (hbc : Rule.BallotCountInvariant f)
+    (hcons : Rule.Consistent f) (hbc : Rule.BallotCountInvariant f cand)
     (v1 v2 : Finset C → ℕ)
     (hzero1 : ∀ A, A ∉ ballotSpaceC cand → v1 A = 0)
     (hpos1 : ∃ A ∈ ballotSpaceC cand, 0 < v1 A)
@@ -773,7 +849,17 @@ lemma gNat_consistent (f : Rule ℕ C) (cand : Finset C) (hanon : Rule.Anonymous
           (hzero := addBallots_zero cand v1 v2 hzero1 hzero2)
           (hpos := addBallots_pos cand v1 v2 hpos1))
     exact hA.trans hA'.symm
-  have hbc' := hbc _ _ hvecsum'
+  have hsumCand : (sumDisjointify P1 P2 hcand).candidates = cand := by
+    simp [sumDisjointify, P1, profileOfNatVector_candidates]
+  have hsumVecCand :
+      (profileOfNatVector cand (addBallots v1 v2)
+        (addBallots_zero cand v1 v2 hzero1 hzero2)
+        (addBallots_pos cand v1 v2 hpos1)).candidates = cand := by
+    simpa using
+      profileOfNatVector_candidates (cand := cand) (v := addBallots v1 v2)
+        (hzero := addBallots_zero cand v1 v2 hzero1 hzero2)
+        (hpos := addBallots_pos cand v1 v2 hpos1)
+  have hbc' := hbc _ _ hsumCand hsumVecCand hvecsum'
   have hperm : f (disjointify P1 P2) = f P2 := by
     have hperm' := hanon P2 (disjointifyPerm P1 P2)
     simpa [disjointify] using hperm'
@@ -804,7 +890,7 @@ lemma gNat_consistent (f : Rule ℕ C) (cand : Finset C) (hanon : Rule.Anonymous
 lemma gNat_addBallotOnes (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
     (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k)
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
     (v : Finset C → ℕ) (hzero : ∀ A, A ∉ ballotSpaceC cand → v A = 0)
     (hpos : ∃ A ∈ ballotSpaceC cand, 0 < v A) (ℓ : ℕ) :
     gNat f cand (addBallotOnes cand v ℓ)
@@ -833,7 +919,20 @@ lemma gNat_addBallotOnes (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
       have hA'' : (addBallotOnes cand v 0 A : ℚ) = (v A : ℚ) := by
         simp [addBallotOnes]
       exact hA.trans (hA''.trans hA'.symm)
-    have hbc0 := hbc _ _ hvec0
+    have hP0cand :
+        (profileOfNatVector cand (addBallotOnes cand v 0)
+          (addBallotOnes_zero cand v hzero 0)
+          (addBallotOnes_pos cand v hpos 0)).candidates = cand := by
+      simpa using
+        profileOfNatVector_candidates (cand := cand) (v := addBallotOnes cand v 0)
+          (hzero := addBallotOnes_zero cand v hzero 0)
+          (hpos := addBallotOnes_pos cand v hpos 0)
+    have hPvcand :
+        (profileOfNatVector cand v hzero hpos).candidates = cand := by
+      simpa using
+        profileOfNatVector_candidates (cand := cand) (v := v)
+          (hzero := hzero) (hpos := hpos)
+    have hbc0 := hbc _ _ hP0cand hPvcand hvec0
     simpa [gNat] using hbc0
   have hℓpos : 0 < ℓ := Nat.pos_of_ne_zero hℓ
   let Pv : Profile ℕ C := profileOfNatVector cand v hzero hpos
@@ -920,7 +1019,17 @@ lemma gNat_addBallotOnes (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
         gNat f cand (addBallotOnes cand v ℓ)
           (addBallotOnes_zero cand v hzero ℓ)
           (addBallotOnes_pos cand v hpos ℓ) := by
-    have hbc' := hbc _ _ hvecsum'
+    have hsumCand : (sumDisjointify Pv Pfullℓ (hcand := hcand)).candidates = cand := by
+      simp [sumDisjointify, Pv, profileOfNatVector_candidates]
+    have haddCand :
+        (profileOfNatVector cand (addBallotOnes cand v ℓ)
+          (addBallotOnes_zero cand v hzero ℓ)
+          (addBallotOnes_pos cand v hpos ℓ)).candidates = cand := by
+      simpa using
+        profileOfNatVector_candidates (cand := cand) (v := addBallotOnes cand v ℓ)
+          (hzero := addBallotOnes_zero cand v hzero ℓ)
+          (hpos := addBallotOnes_pos cand v hpos ℓ)
+    have hbc' := hbc _ _ hsumCand haddCand hvecsum'
     simpa [gNat] using hbc'
   have hnonempty : (f Pv ∩ f Pfullℓ).Nonempty := by
     rcases (hwf Pv).1 with ⟨W, hW⟩
@@ -1013,7 +1122,7 @@ lemma winner_duplicateProfileDisjoint_eq (f : Rule ℕ C) (k : ℕ) (hanon : Rul
 
 lemma gNat_natScale (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k)
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
     (v : Finset C → ℕ) (hzero : ∀ A, A ∉ ballotSpaceC cand → v A = 0)
     (hpos : ∃ A ∈ ballotSpaceC cand, 0 < v A) (n : ℕ) (hn : 0 < n) :
     gNat f cand (scaleBallots v n)
@@ -1058,7 +1167,22 @@ lemma gNat_natScale (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
       _ = (n : ℚ) * (v A : ℚ) := hA''
       _ = profileVectorRat (duplicateProfileDisjoint Pv (n - 1)) A := by
             simpa using hA'.symm
-  have hbc' := hbc _ _ hvec
+  have hscaleCand :
+      (profileOfNatVector cand (scaleBallots v n)
+        (scaleBallots_zero cand v n hzero)
+        (scaleBallots_pos cand v n hn hpos)).candidates = cand := by
+    simpa using
+      profileOfNatVector_candidates (cand := cand) (v := scaleBallots v n)
+        (hzero := scaleBallots_zero cand v n hzero)
+        (hpos := scaleBallots_pos cand v n hn hpos)
+  have hdupCand : (duplicateProfileDisjoint Pv (n - 1)).candidates = cand := by
+    calc
+      (duplicateProfileDisjoint Pv (n - 1)).candidates = Pv.candidates := by
+        simpa using (duplicateProfileDisjoint_candidates (P := Pv) (n := n - 1))
+      _ = cand := by
+        simpa [Pv] using
+          profileOfNatVector_candidates (cand := cand) (v := v) (hzero := hzero) (hpos := hpos)
+  have hbc' := hbc _ _ hscaleCand hdupCand hvec
   have hdupEq :=
     winner_duplicateProfileDisjoint_eq (f := f) (k := k) hanon hcons hwf Pv (n - 1)
   simpa [gNat, Pv, hdupEq] using hbc'
@@ -1100,7 +1224,7 @@ def IntRep.add (cand : Finset C) {z1 z2 : VectorZ C} (rep1 : IntRep cand z1)
 lemma gInt_natScale (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (z : VectorZ C)
     (rep : IntRep cand z) (n : ℕ) (hn : 0 < n)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k) :
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
     gInt f cand (scaleVectorZ (C := C) n z)
         (IntRep.scale (cand := cand) (z := z) rep n hn) =
       gInt f cand z rep := by
@@ -1114,7 +1238,7 @@ lemma gInt_natScale (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (z : VectorZ C)
     scaleBallots_zero, scaleBallots_pos] using hscale
 
 lemma gInt_consistent (f : Rule ℕ C) (cand : Finset C) (hanon : Rule.Anonymous f)
-    (hcons : Rule.Consistent f) (hbc : Rule.BallotCountInvariant f)
+    (hcons : Rule.Consistent f) (hbc : Rule.BallotCountInvariant f cand)
     {z1 z2 : VectorZ C} (rep1 : IntRep cand z1) (rep2 : IntRep cand z2)
     (hinter : (gInt f cand z1 rep1 ∩ gInt f cand z2 rep2).Nonempty) :
     gInt f cand (z1 + z2) (IntRep.add cand rep1 rep2) =
@@ -1162,7 +1286,8 @@ lemma gInt_eq_of_rep (f : Rule ℕ C) (cand : Finset C) (z : VectorZ C)
     funext A
     have hz1' := congrArg (fun f => f A) hz1
     have hz2' := congrArg (fun f => f A) hz2
-    simp [ballotVectorOneZ] at hz1' hz2'
+    simp only [ballotVectorOneZ] at hz1'
+    simp only [ballotVectorOneZ] at hz2'
     have hEqZ :
         (v1 A + ℓ2 * ballotVectorOne cand A : ℤ) =
           (v2 A + ℓ1 * ballotVectorOne cand A : ℤ) := by
@@ -1181,7 +1306,7 @@ lemma gInt_eq_of_rep (f : Rule ℕ C) (cand : Finset C) (z : VectorZ C)
 lemma gInt_eq_of_rep_full (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (z : VectorZ C)
     (rep1 rep2 : IntRep cand z) (hne : (ballotSpaceC cand).Nonempty)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k) :
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
     gInt f cand z rep1 = gInt f cand z rep2 := by
   refine gInt_eq_of_rep (f := f) (cand := cand) (z := z) rep1 rep2 ?_
   intro v ℓ hzero hpos
@@ -1329,7 +1454,7 @@ lemma gRat_committee (f : Rule ℕ C) (cand : Finset C) (q : Vector C)
 
 lemma gRat_neutral (f : Rule ℕ C) (cand : Finset C) (q : Vector C)
     (rep : RatRep cand q) (τ : Equiv.Perm C)
-    (hbc : Rule.BallotCountInvariant f) (hneu : Rule.Neutral f) :
+    (hbc : Rule.BallotCountInvariant f cand) (hneu : Rule.Neutral f) :
     gRat f (cand.image τ) (permuteVector τ q) (RatRep.permute cand τ rep) =
       permuteCommittees τ (gRat f cand q rep) := by
   classical
@@ -1341,7 +1466,7 @@ lemma gRat_neutral (f : Rule ℕ C) (cand : Finset C) (q : Vector C)
 lemma gRat_eq_of_rep_full (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vector C)
     (rep1 rep2 : RatRep cand q) (hne : (ballotSpaceC cand).Nonempty)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k) :
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
     gRat f cand q rep1 = gRat f cand q rep2 := by
   classical
   rcases rep1 with ⟨z1, ℓ1, hℓ1, hrep1, hq1⟩
@@ -1402,7 +1527,7 @@ lemma gRat_eq_of_rep_full (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vect
 lemma gRat_natScale (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vector C)
     (rep : RatRep cand q) (n : ℕ) (hn : 0 < n)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k) :
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
     gRat f cand (scaleVectorQ n q) (RatRep.scale cand rep n hn) = gRat f cand q rep := by
   classical
   rcases rep with ⟨z, ℓ, hℓ, hrep, hq⟩
@@ -1415,7 +1540,7 @@ lemma gRat_consistent (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
     (q1 q2 : Vector C) (rep1 : RatRep cand q1) (rep2 : RatRep cand q2)
     (repSum : RatRep cand (q1 + q2)) (hne : (ballotSpaceC cand).Nonempty)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k)
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
     (hinter : (gRat f cand q1 rep1 ∩ gRat f cand q2 rep2).Nonempty) :
     gRat f cand (q1 + q2) repSum = gRat f cand q1 rep1 ∩ gRat f cand q2 rep2 := by
   classical
@@ -1495,7 +1620,7 @@ lemma gHat_committee (f : Rule ℕ C) (cand : Finset C) (q : Vector C)
 lemma gHat_eq_of_rep_full (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vector C)
     (hzero : IsBallotVector cand q) (hne : (ballotSpaceC cand).Nonempty) (rep : RatRep cand q)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k) :
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
     gHat f cand q hzero hne = gRat f cand q rep := by
   classical
   let rep' := Classical.choice (RatRep.exists_of_support (cand := cand) (q := q)
@@ -1509,7 +1634,7 @@ lemma gHat_eq_of_rep_full (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vect
 lemma gHat_natScale (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vector C)
     (hzero : IsBallotVector cand q) (hne : (ballotSpaceC cand).Nonempty)
     (n : ℕ) (hn : 0 < n) (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f)
-    (hneu : Rule.Neutral f) (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k) :
+    (hneu : Rule.Neutral f) (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
     gHat f cand (scaleVectorQ n q) (by
         intro A hA
         simp [scaleVectorQ, hzero A hA]) hne =
@@ -1538,7 +1663,7 @@ lemma gHat_consistent (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
     (hzero1 : IsBallotVector cand q1) (hzero2 : IsBallotVector cand q2)
     (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k)
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
     (hinter :
       (gHat f cand q1 hzero1 hne ∩ gHat f cand q2 hzero2 hne).Nonempty) :
     gHat f cand (q1 + q2)
@@ -1581,7 +1706,7 @@ lemma gHat_consistent (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
 lemma gHat_eq_of_hne (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vector C)
     (hzero : IsBallotVector cand q) (hne1 hne2 : (ballotSpaceC cand).Nonempty)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k) :
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
     gHat f cand q hzero hne1 = gHat f cand q hzero hne2 := by
   classical
   let rep := Classical.choice (RatRep.exists_of_support (cand := cand) (q := q)
@@ -1601,12 +1726,14 @@ lemma gHat_eq_of_hne (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vector C)
 lemma gHat_neutral (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vector C)
     (hzero : IsBallotVector cand q) (hne : (ballotSpaceC cand).Nonempty) (τ : Equiv.Perm C)
     (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f) (hwf : Rule.WellFormed f k) :
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
     gHat f (cand.image τ) (permuteVector τ q)
         (IsBallotVector.permute (cand := cand) (τ := τ) (q := q) hzero)
         (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne) =
       permuteCommittees τ (gHat f cand q hzero hne) := by
   classical
+  have hbcτ : Rule.BallotCountInvariant f (cand.image τ) :=
+    Rule.BallotCountInvariant.image (f := f) (cand := cand) (τ := τ) hbc hneu
   let rep := Classical.choice (RatRep.exists_of_support (cand := cand) (q := q)
     (hzero := hzero) (hne := hne))
   let rep' := RatRep.permute (cand := cand) (τ := τ) rep
@@ -1616,7 +1743,7 @@ lemma gHat_neutral (f : Rule ℕ C) (cand : Finset C) (k : ℕ) (q : Vector C)
       (hzero := IsBallotVector.permute (cand := cand) (τ := τ) (q := q) hzero)
       (hne := ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne)
       (rep := rep') (hanon := hanon) (hcons := hcons) (hneu := hneu)
-      (hbc := hbc) (hwf := hwf)
+      (hbc := hbcτ) (hwf := hwf)
   have hEq2 :=
     gHat_eq_of_rep_full (f := f) (cand := cand) (k := k) (q := q)
       (hzero := hzero) (hne := hne) (rep := rep) (hanon := hanon) (hcons := hcons)
@@ -1642,8 +1769,13 @@ lemma profileVectorRat_ballotSpace_zero (P : Profile ℕ C) :
     countBallot_eq_zero_of_not_ballot (P := P) (A := A) hnot
   simp [profileVectorRat, hcount]
 
+lemma profileVectorRat_ballotSpace_zero_of_candidates (P : Profile ℕ C) (cand : Finset C)
+    (hcand : P.candidates = cand) :
+    IsBallotVector cand (profileVectorRat P) := by
+  simpa [hcand] using profileVectorRat_ballotSpace_zero P
+
 lemma gHat_profileVectorRat (f : Rule ℕ C) (k : ℕ) (P : Profile ℕ C)
-    (hbc : Rule.BallotCountInvariant f) (hanon : Rule.Anonymous f)
+    (hbc : Rule.BallotCountInvariant f P.candidates) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f) (hwf : Rule.WellFormed f k) :
     gHat f P.candidates (profileVectorRat P) (profileVectorRat_ballotSpace_zero P)
         (ballotSpaceC_nonempty_of_profile P) = f P := by
@@ -1693,9 +1825,97 @@ lemma gHat_profileVectorRat (f : Rule ℕ C) (k : ℕ) (P : Profile ℕ C)
         (profileOfNatVector_vector (cand := cand) (v := v)
           (hzero := hvzero) (hpos := hvpos))
     simpa [profileVectorRat, v] using hA
-  have hbc' := hbc _ _ hvec
+  have hPcand : P.candidates = cand := rfl
+  have hP'cand :
+      (profileOfNatVector cand hrep.hrep.v hrep.hrep.hzero hrep.hrep.hpos).candidates =
+        cand := by
+    simpa using
+      profileOfNatVector_candidates (cand := cand) (v := hrep.hrep.v)
+        (hzero := hrep.hrep.hzero) (hpos := hrep.hrep.hpos)
+  have hbc' := hbc _ _ hPcand hP'cand hvec.symm
   have hrepEq : gRat f cand (profileVectorRat P) hrep = f P := by
-    simpa [gRat, gInt, gNat] using hbc'
+    simpa [gRat, gInt, gNat] using hbc'.symm
   exact hEq.trans hrepEq
+
+lemma domain_extension (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
+    (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
+    (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
+    (∀ q1 q2 (hzero1 : IsBallotVector cand q1) (hzero2 : IsBallotVector cand q2),
+        (gHat f cand q1 hzero1 hne ∩ gHat f cand q2 hzero2 hne).Nonempty →
+          gHat f cand (q1 + q2)
+              (by
+                intro A hA
+                simp [hzero1 A hA, hzero2 A hA]) hne =
+            gHat f cand q1 hzero1 hne ∩ gHat f cand q2 hzero2 hne) ∧
+    (∀ q (hzero : IsBallotVector cand q) (τ : Equiv.Perm C),
+        gHat f (cand.image τ) (permuteVector τ q)
+            (IsBallotVector.permute (cand := cand) (τ := τ) (q := q) hzero)
+            (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne) =
+          permuteCommittees τ (gHat f cand q hzero hne)) ∧
+    (∀ P : Profile ℕ C, ∀ hPcand : P.candidates = cand,
+        gHat f cand (profileVectorRat P)
+            (profileVectorRat_ballotSpace_zero_of_candidates P cand hPcand) hne = f P) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro q1 q2 hzero1 hzero2 hinter
+    exact gHat_consistent (f := f) (cand := cand) (k := k) (q1 := q1) (q2 := q2)
+      (hzero1 := hzero1) (hzero2 := hzero2) (hne := hne) (hanon := hanon)
+      (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf) hinter
+  · intro q hzero τ
+    exact gHat_neutral (f := f) (cand := cand) (k := k) (q := q)
+      (hzero := hzero) (hne := hne) (τ := τ) (hanon := hanon) (hcons := hcons)
+      (hneu := hneu) (hbc := hbc) (hwf := hwf)
+  · intro P hPcand
+    have hzero : IsBallotVector cand (profileVectorRat P) :=
+      profileVectorRat_ballotSpace_zero_of_candidates P cand hPcand
+    have hneP : (ballotSpaceC cand).Nonempty := by
+      simpa [hPcand] using ballotSpaceC_nonempty_of_profile P
+    have hbcP : Rule.BallotCountInvariant f P.candidates := by
+      simpa [hPcand] using hbc
+    have hEqP :=
+      gHat_profileVectorRat (f := f) (k := k) (P := P) (hbc := hbcP) (hanon := hanon)
+        (hcons := hcons) (hneu := hneu) (hwf := hwf)
+    have hEqP' :
+        gHat f cand (profileVectorRat P)
+            (by
+              simpa [hPcand] using profileVectorRat_ballotSpace_zero P) hneP = f P := by
+      simpa [hPcand] using hEqP
+    have hEqHne :=
+      gHat_eq_of_hne (f := f) (cand := cand) (k := k) (q := profileVectorRat P)
+        (hzero := hzero) (hne1 := hneP) (hne2 := hne)
+        (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf)
+    calc
+      gHat f cand (profileVectorRat P) hzero hne
+          = gHat f cand (profileVectorRat P) hzero hneP := by
+              simpa using hEqHne.symm
+      _ = f P := hEqP'
+
+lemma domain (f : Rule ℕ C) (cand : Finset C) (k : ℕ)
+    (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
+    (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
+    (∀ q (hzero : IsBallotVector cand q), (gHat f cand q hzero hne).Nonempty) ∧
+    (∀ q1 q2 (hzero1 : IsBallotVector cand q1) (hzero2 : IsBallotVector cand q2),
+        (gHat f cand q1 hzero1 hne ∩ gHat f cand q2 hzero2 hne).Nonempty →
+          gHat f cand (q1 + q2)
+              (by
+                intro A hA
+                simp [hzero1 A hA, hzero2 A hA]) hne =
+            gHat f cand q1 hzero1 hne ∩ gHat f cand q2 hzero2 hne) ∧
+    (∀ q (hzero : IsBallotVector cand q) (τ : Equiv.Perm C),
+        gHat f (cand.image τ) (permuteVector τ q)
+            (IsBallotVector.permute (cand := cand) (τ := τ) (q := q) hzero)
+            (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne) =
+          permuteCommittees τ (gHat f cand q hzero hne)) ∧
+    (∀ P : Profile ℕ C, ∀ hPcand : P.candidates = cand,
+        gHat f cand (profileVectorRat P)
+            (profileVectorRat_ballotSpace_zero_of_candidates P cand hPcand) hne = f P) := by
+  have hdom :=
+    domain_extension (f := f) (cand := cand) (k := k) (hne := hne) (hanon := hanon)
+      (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf)
+  refine ⟨?_, hdom.1, hdom.2.1, hdom.2.2⟩
+  intro q hzero
+  exact gHat_nonempty (f := f) (cand := cand) (q := q) (hzero := hzero) (hne := hne)
+    (k := k) hwf
 
 end DongLederer

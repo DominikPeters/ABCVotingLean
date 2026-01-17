@@ -1,7 +1,6 @@
 import Mathlib.Logic.Equiv.Nat
-import Mathlib.Tactic
 
-import ABCVoting.Impossibilities.DongLederer.Vectors
+import ABCVoting.Characterizations.DongLederer.Vectors
 
 open Finset
 

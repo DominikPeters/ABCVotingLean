@@ -1,6 +1,6 @@
 import Mathlib.Data.Finset.Powerset
 
-import ABCVoting.Impossibilities.DongLederer.Profiles
+import ABCVoting.Characterizations.DongLederer.Profiles
 
 open Finset
 
