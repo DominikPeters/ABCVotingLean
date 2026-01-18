@@ -1,6 +1,4 @@
 import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.Convex.Cone.Closure
-import Mathlib.Geometry.Convex.Cone.Pointed
 import Mathlib.Topology.NhdsWithin
 import Mathlib.Topology.Algebra.Order.Archimedean
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -88,163 +86,16 @@ lemma mem_CommitteesC_iff {C : Type*} {cand W : Finset C} {k : ℕ} :
   · rintro ⟨hsub, hcard⟩
     exact Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hsub, hcard⟩
 
-def winnerConeC (f : Rule ℕ C) (cand : Finset C) (W : Finset C) :
-    PointedCone ℝ (VectorR C) :=
-  PointedCone.span ℝ (toRealVector '' winnerRegionRatC f cand W)
-
-def winnerConeHatC (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) : PointedCone ℝ (VectorR C) :=
-  PointedCone.span ℝ (toRealVector '' winnerRegionHatC f cand W hne)
-
-def winnerRegionRealC (f : Rule ℕ C) (cand : Finset C) (W : Finset C) :
-    Set (VectorR C) :=
-  (winnerConeC f cand W).closure
-
 def winnerRegionRealHatC (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) : Set (VectorR C) :=
-  (winnerConeHatC f cand W hne).closure
-
-def winnerRegionRealHatC_paper (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) : Set (VectorR C) :=
   closure (toRealVector '' winnerRegionHatC f cand W hne)
-
-lemma winnerRegionRealC_closed (f : Rule ℕ C) (cand : Finset C) (W : Finset C) :
-    IsClosed (winnerRegionRealC f cand W) := by
-  simpa [winnerRegionRealC] using
-    (isClosed_closure : IsClosed (closure ((winnerConeC f cand W : Set (VectorR C)))))
-
-lemma winnerRegionRealC_convex (f : Rule ℕ C) (cand : Finset C) (W : Finset C) :
-    Convex ℝ (winnerRegionRealC f cand W) := by
-  simpa [winnerRegionRealC] using
-    (PointedCone.convex (C := (winnerConeC f cand W).closure))
-
-lemma winnerRegionRealC_zero_mem (f : Rule ℕ C) (cand : Finset C) (W : Finset C) :
-    (0 : VectorR C) ∈ winnerRegionRealC f cand W := by
-  change (0 : VectorR C) ∈ (winnerConeC f cand W).closure
-  exact (winnerConeC f cand W).closure.zero_mem
-
-lemma winnerRegionRealC_smul_mem (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    {r : ℝ} (hr : 0 ≤ r) {v : VectorR C} (hv : v ∈ winnerRegionRealC f cand W) :
-    r • v ∈ winnerRegionRealC f cand W := by
-  have hv' : v ∈ (winnerConeC f cand W).closure := by
-    simpa [winnerRegionRealC] using hv
-  have hmem := PointedCone.smul_mem (C := (winnerConeC f cand W).closure) hr hv'
-  simpa [winnerRegionRealC] using hmem
-
-lemma winnerRegionRealC_sep_point (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (x : VectorR C) (hx : x ∉ winnerRegionRealC f cand W) :
-    ∃ φ : StrongDual ℝ (VectorR C),
-      (∀ v ∈ winnerRegionRealC f cand W, 0 ≤ φ v) ∧ φ x < 0 := by
-  classical
-  have hconv : Convex ℝ (winnerRegionRealC f cand W) :=
-    winnerRegionRealC_convex (f := f) (cand := cand) (W := W)
-  have hclosed : IsClosed (winnerRegionRealC f cand W) :=
-    winnerRegionRealC_closed (f := f) (cand := cand) (W := W)
-  obtain ⟨φ, r, hxlt, hgt⟩ :=
-    geometric_hahn_banach_point_closed (t := winnerRegionRealC f cand W) hconv hclosed hx
-  have h0mem : (0 : VectorR C) ∈ winnerRegionRealC f cand W :=
-    winnerRegionRealC_zero_mem (f := f) (cand := cand) (W := W)
-  have hrneg : r < 0 := by
-    have := hgt 0 h0mem
-    simpa using this
-  have hnonneg : ∀ v ∈ winnerRegionRealC f cand W, 0 ≤ φ v := by
-    intro v hv
-    by_contra hneg
-    have hvneg : φ v < 0 := lt_of_not_ge hneg
-    have hrpos : 0 ≤ r / (φ v) + 1 := by
-      have hdivpos : 0 < r / (φ v) := by
-        exact div_pos_of_neg_of_neg hrneg hvneg
-      linarith
-    have hsmem : (r / (φ v) + 1) • v ∈ winnerRegionRealC f cand W := by
-      exact winnerRegionRealC_smul_mem (f := f) (cand := cand) (W := W) hrpos hv
-    have hineq := hgt _ hsmem
-    have hmul : (r / (φ v)) * φ v = r := by
-      field_simp [ne_of_lt hvneg]
-    have hphi :
-        φ ((r / (φ v) + 1) • v) = (r / (φ v) + 1) * φ v := by
-      simpa using (φ.map_smulₛₗ (r / (φ v) + 1) v)
-    have hphi' : (r / (φ v) + 1) * φ v < r := by
-      calc
-        (r / (φ v) + 1) * φ v = (r / (φ v)) * φ v + φ v := by ring
-        _ = r + φ v := by simpa [hmul]
-        _ < r := by linarith
-    exact (not_lt_of_ge (le_of_lt hineq)) (hphi ▸ hphi')
-  refine ⟨φ, hnonneg, ?_⟩
-  have hxlt' : φ x < r := hxlt
-  have : r < 0 := hrneg
-  linarith
 
 lemma winnerRegionRealHatC_closed (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) :
     IsClosed (winnerRegionRealHatC f cand W hne) := by
   simpa [winnerRegionRealHatC] using
     (isClosed_closure :
-      IsClosed (closure ((winnerConeHatC f cand W hne : Set (VectorR C)))))
-
-lemma winnerRegionRealHatC_convex (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) :
-    Convex ℝ (winnerRegionRealHatC f cand W hne) := by
-  simpa [winnerRegionRealHatC] using
-    (PointedCone.convex (C := (winnerConeHatC f cand W hne).closure))
-
-lemma winnerRegionRealHatC_zero_mem (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) :
-    (0 : VectorR C) ∈ winnerRegionRealHatC f cand W hne := by
-  change (0 : VectorR C) ∈ (winnerConeHatC f cand W hne).closure
-  exact (winnerConeHatC f cand W hne).closure.zero_mem
-
-lemma winnerRegionRealHatC_smul_mem (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) {r : ℝ} (hr : 0 ≤ r)
-    {v : VectorR C} (hv : v ∈ winnerRegionRealHatC f cand W hne) :
-    r • v ∈ winnerRegionRealHatC f cand W hne := by
-  have hv' : v ∈ (winnerConeHatC f cand W hne).closure := by
-    simpa [winnerRegionRealHatC] using hv
-  have hmem := PointedCone.smul_mem (C := (winnerConeHatC f cand W hne).closure) hr hv'
-  simpa [winnerRegionRealHatC] using hmem
-
-lemma winnerRegionRealHatC_sep_point (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) (x : VectorR C)
-    (hx : x ∉ winnerRegionRealHatC f cand W hne) :
-    ∃ φ : StrongDual ℝ (VectorR C),
-      (∀ v ∈ winnerRegionRealHatC f cand W hne, 0 ≤ φ v) ∧ φ x < 0 := by
-  classical
-  have hconv : Convex ℝ (winnerRegionRealHatC f cand W hne) :=
-    winnerRegionRealHatC_convex (f := f) (cand := cand) (W := W) (hne := hne)
-  have hclosed : IsClosed (winnerRegionRealHatC f cand W hne) :=
-    winnerRegionRealHatC_closed (f := f) (cand := cand) (W := W) (hne := hne)
-  obtain ⟨φ, r, hxlt, hgt⟩ :=
-    geometric_hahn_banach_point_closed (t := winnerRegionRealHatC f cand W hne) hconv hclosed hx
-  have h0mem : (0 : VectorR C) ∈ winnerRegionRealHatC f cand W hne :=
-    winnerRegionRealHatC_zero_mem (f := f) (cand := cand) (W := W) (hne := hne)
-  have hrneg : r < 0 := by
-    have := hgt 0 h0mem
-    simpa using this
-  have hnonneg : ∀ v ∈ winnerRegionRealHatC f cand W hne, 0 ≤ φ v := by
-    intro v hv
-    by_contra hneg
-    have hvneg : φ v < 0 := lt_of_not_ge hneg
-    have hrpos : 0 ≤ r / (φ v) + 1 := by
-      have hdivpos : 0 < r / (φ v) := by
-        exact div_pos_of_neg_of_neg hrneg hvneg
-      linarith
-    have hsmem : (r / (φ v) + 1) • v ∈ winnerRegionRealHatC f cand W hne := by
-      exact winnerRegionRealHatC_smul_mem (f := f) (cand := cand) (W := W) (hne := hne) hrpos hv
-    have hineq := hgt _ hsmem
-    have hmul : (r / (φ v)) * φ v = r := by
-      field_simp [ne_of_lt hvneg]
-    have hphi :
-        φ ((r / (φ v) + 1) • v) = (r / (φ v) + 1) * φ v := by
-      simpa using (φ.map_smulₛₗ (r / (φ v) + 1) v)
-    have hphi' : (r / (φ v) + 1) * φ v < r := by
-      calc
-        (r / (φ v) + 1) * φ v = (r / (φ v)) * φ v + φ v := by ring
-        _ = r + φ v := by simpa [hmul]
-        _ < r := by linarith
-    exact (not_lt_of_ge (le_of_lt hineq)) (hphi ▸ hphi')
-  refine ⟨φ, hnonneg, ?_⟩
-  have hxlt' : φ x < r := hxlt
-  have : r < 0 := hrneg
-  linarith
+      IsClosed (closure (toRealVector '' winnerRegionHatC f cand W hne)))
 
 lemma mem_winnerRegionHatC (f : Rule ℕ C) (k : ℕ) (P : Profile ℕ C) (W : Finset C)
     (hW : W ∈ f P) (hbc : Rule.BallotCountInvariant f P.candidates)
@@ -542,10 +393,7 @@ lemma winnerRegionRealHatC_eq_of_hne (f : Rule ℕ C) (k : ℕ) (cand W : Finset
     winnerRegionHatC_eq_of_hne (f := f) (k := k) (cand := cand) (W := W)
       (hne1 := hne1) (hne2 := hne2) (hanon := hanon) (hcons := hcons) (hneu := hneu)
       (hbc := hbc) (hwf := hwf)
-  have hcone :
-      winnerConeHatC f cand W hne1 = winnerConeHatC f cand W hne2 := by
-    simp [winnerConeHatC, hhat]
-  simpa [winnerRegionRealHatC, hcone]
+  simpa [winnerRegionRealHatC, hhat]
 
 lemma winnerRegionRealHatC_congr_cand (f : Rule ℕ C) (k : ℕ) (cand1 cand2 W : Finset C)
     (hCand : cand1 = cand2) (hne1 : (ballotSpaceC cand1).Nonempty)
@@ -679,29 +527,6 @@ lemma winnerRegionHatC_toReal_image (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
     · have h := congrArg toRealVector (permuteVector_symm (τ := τ.symm) (v := v))
       simpa [permuteVectorR_toRealVector] using h
 
-lemma winnerConeHatC_image (f : Rule ℕ C) (k : ℕ) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
-    (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
-    (hbc : Rule.BallotCountInvariant f cand) (τ : Equiv.Perm C)
-    (hwf : Rule.WellFormed f k) :
-    permuteVectorR τ '' (winnerConeHatC f cand W hne : Set (VectorR C)) =
-      (winnerConeHatC f (cand.image τ) (permuteCommittee τ W)
-        (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne) : Set (VectorR C)) := by
-  classical
-  have hmap :
-      (winnerConeHatC f cand W hne).map (permuteVectorR_linear (C := C) τ) =
-        winnerConeHatC f (cand.image τ) (permuteCommittee τ W)
-          (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne) := by
-    -- map of span under a linear equivalence
-    ext v
-    simp [winnerConeHatC, PointedCone.map, PointedCone.span, LinearMap.map_span,
-      permuteVectorR_linear_apply, winnerRegionHatC_toReal_image (f := f) (k := k)
-        (cand := cand) (W := W) (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu)
-        (hbc := hbc) (τ := τ) (hwf := hwf)]
-  have hmapset :=
-    congrArg (fun S : PointedCone ℝ (VectorR C) => (S : Set (VectorR C))) hmap
-  simpa [PointedCone.coe_map, permuteVectorR_linear_apply] using hmapset
-
 lemma winnerRegionRealHatC_image (f : Rule ℕ C) (k : ℕ) (cand : Finset C) (W : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
@@ -711,22 +536,21 @@ lemma winnerRegionRealHatC_image (f : Rule ℕ C) (k : ℕ) (cand : Finset C) (W
       winnerRegionRealHatC f (cand.image τ) (permuteCommittee τ W)
         (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne) := by
   classical
-  have hcone :=
-    winnerConeHatC_image (f := f) (k := k) (cand := cand) (W := W) (hne := hne)
-      (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc) (τ := τ)
-      (hwf := hwf)
   calc
     permuteVectorR τ '' winnerRegionRealHatC f cand W hne =
-        permuteVectorR τ '' closure ((winnerConeHatC f cand W hne : Set (VectorR C))) := by
+        permuteVectorR τ '' closure
+          (toRealVector '' winnerRegionHatC f cand W hne) := by
           rfl
-    _ = closure (permuteVectorR τ '' (winnerConeHatC f cand W hne : Set (VectorR C))) := by
+    _ = closure (permuteVectorR τ '' (toRealVector '' winnerRegionHatC f cand W hne)) := by
           simpa [permuteVectorR_homeomorph_apply] using
             (Homeomorph.image_closure (permuteVectorR_homeomorph (C := C) τ)
-              (winnerConeHatC f cand W hne : Set (VectorR C)))
+              (toRealVector '' winnerRegionHatC f cand W hne))
     _ = closure
-          (winnerConeHatC f (cand.image τ) (permuteCommittee τ W)
-            (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne) : Set (VectorR C)) := by
-          simpa [hcone]
+          (toRealVector '' winnerRegionHatC f (cand.image τ) (permuteCommittee τ W)
+            (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne)) := by
+          simpa [winnerRegionHatC_toReal_image (f := f) (k := k) (cand := cand) (W := W)
+            (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc)
+            (τ := τ) (hwf := hwf)]
     _ = winnerRegionRealHatC f (cand.image τ) (permuteCommittee τ W)
           (ballotSpaceC_nonempty_image (cand := cand) (τ := τ) hne) := by
           rfl
@@ -816,14 +640,7 @@ lemma winnerRegionHatC_toReal_mem (f : Rule ℕ C) (cand : Finset C) (W : Finset
     (hne : (ballotSpaceC cand).Nonempty) (v : Vector C)
     (hv : v ∈ winnerRegionHatC f cand W hne) :
     toRealVector v ∈ winnerRegionRealHatC f cand W hne := by
-  have hv' :
-      toRealVector v ∈ (winnerConeHatC f cand W hne : Set (VectorR C)) := by
-    have hv'' : toRealVector v ∈ toRealVector '' winnerRegionHatC f cand W hne := by
-      exact ⟨v, hv, rfl⟩
-    exact
-      (PointedCone.subset_span (R := ℝ)
-          (s := toRealVector '' winnerRegionHatC f cand W hne)) hv''
-  exact subset_closure hv'
+  exact subset_closure ⟨v, hv, rfl⟩
 
 lemma winnerRegionHatC_scaled_sum_nat (f : Rule ℕ C) (k : ℕ) (cand : Finset C) (W : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
@@ -1127,12 +944,6 @@ lemma mem_winnerRegionHatC_of_mem_convexHull_toReal (f : Rule ℕ C) (k : ℕ) (
       (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf)
   simpa [hconv] using hv'
 
-lemma mem_span_toReal_of_mem_span_ballotIndex (cand : Finset C)
-    {s : Set (BallotIndex cand → ℚ)} {b : BallotIndex cand → ℚ} :
-    toRealVec b ∈ PointedCone.span ℝ (toRealVec '' s) →
-      b ∈ PointedCone.span ℚ s := by
-  exact mem_span_toReal_of_mem_span (s := s) (b := b)
-
 noncomputable def ballotSubmodule_restrict (cand : Finset C) :
     ballotSubmodule cand →ₗ[ℝ] (BallotIndex cand → ℝ) where
   toFun v A := (v : VectorR C) A.1
@@ -1160,40 +971,6 @@ lemma restrictBallotVecR_linear_toRealVec (cand : Finset C) (v : Vector C) :
     restrictBallotVecR_linear cand (toRealVector v) =
       toRealVec (restrictBallotVec cand v) := by
   rfl
-
-lemma restrictBallotVec_mem_span_of_toReal_mem_winnerConeHatC
-    (f : Rule ℕ C) (cand W : Finset C) (hne : (ballotSpaceC cand).Nonempty)
-    (v : Vector C)
-    (hmem : toRealVector v ∈ (winnerConeHatC f cand W hne : Set (VectorR C))) :
-    restrictBallotVec cand v ∈
-      PointedCone.span ℚ (restrictBallotVec cand '' winnerRegionHatC f cand W hne) := by
-  classical
-  have hmem' :
-      toRealVector v ∈
-        Submodule.span {r : ℝ // 0 ≤ r} (toRealVector '' winnerRegionHatC f cand W hne) := by
-    simpa [PointedCone.span] using hmem
-  rcases (Submodule.mem_span_image_iff_exists_fun (R := {r : ℝ // 0 ≤ r})
-      (v := fun q : Vector C => toRealVector q)
-      (x := toRealVector v) (s := winnerRegionHatC f cand W hne)).1 hmem' with
-    ⟨t, ht, c, hsum⟩
-  have hmem_restrict :
-      toRealVec (restrictBallotVec cand v) ∈
-        Submodule.span {r : ℝ // 0 ≤ r}
-          ((fun q : Vector C => toRealVec (restrictBallotVec cand q)) ''
-            winnerRegionHatC f cand W hne) := by
-    refine (Submodule.mem_span_image_iff_exists_fun (R := {r : ℝ // 0 ≤ r})
-      (v := fun q : Vector C => toRealVec (restrictBallotVec cand q))
-      (x := toRealVec (restrictBallotVec cand v))
-      (s := winnerRegionHatC f cand W hne)).2 ?_
-    refine ⟨t, ht, c, ?_⟩
-    have hsum' := congrArg (fun w => restrictBallotVecR_linear cand w) hsum
-    simpa [restrictBallotVecR_linear, restrictBallotVecR, restrictBallotVec, toRealVector,
-      toRealVec, map_sum, map_smul] using hsum'
-  have hmem_restrict' :
-      toRealVec (restrictBallotVec cand v) ∈
-        PointedCone.span ℝ (toRealVec '' (restrictBallotVec cand '' winnerRegionHatC f cand W hne)) := by
-    simpa [PointedCone.span, Set.image_image, Function.comp] using hmem_restrict
-  exact mem_span_toReal_of_mem_span_ballotIndex (cand := cand) hmem_restrict'
 
 noncomputable def ballotSubmodule_extend (cand : Finset C) :
     (BallotIndex cand → ℝ) →ₗ[ℝ] ballotSubmodule cand where
@@ -1462,17 +1239,9 @@ def winnerRegionRealHatC_sub (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) : Set (ballotSubmodule cand) :=
   {v | (v : VectorR C) ∈ winnerRegionRealHatC f cand W hne}
 
-def winnerConeHatC_sub (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) : Set (ballotSubmodule cand) :=
-  {v | (v : VectorR C) ∈ (winnerConeHatC f cand W hne : Set (VectorR C))}
-
-def winnerRegionRealHatC_sub_paper (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) : Set (ballotSubmodule cand) :=
-  {v | (v : VectorR C) ∈ winnerRegionRealHatC_paper f cand W hne}
-
-lemma winnerRegionRealHatC_sub_paper_eq_closure (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
+lemma winnerRegionRealHatC_sub_eq_closure (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) :
-    winnerRegionRealHatC_sub_paper f cand W hne =
+    winnerRegionRealHatC_sub f cand W hne =
       closure {v : ballotSubmodule cand |
         (v : VectorR C) ∈ toRealVector '' winnerRegionHatC f cand W hne} := by
   classical
@@ -1495,18 +1264,18 @@ lemma winnerRegionRealHatC_sub_paper_eq_closure (f : Rule ℕ C) (cand : Finset 
     have hv' :
         (v : VectorR C) ∈
           closure ((fun v : ballotSubmodule cand => (v : VectorR C)) '' S) := by
-      simpa [winnerRegionRealHatC_sub_paper, winnerRegionRealHatC_paper, himage] using hv
+      simpa [winnerRegionRealHatC_sub, winnerRegionRealHatC, himage] using hv
     exact (closure_subtype (x := v) (s := S)).2 hv'
   · intro hv
     have hv' :
         (v : VectorR C) ∈
           closure ((fun v : ballotSubmodule cand => (v : VectorR C)) '' S) :=
       (closure_subtype (x := v) (s := S)).1 hv
-    simpa [winnerRegionRealHatC_sub_paper, winnerRegionRealHatC_paper, himage] using hv'
+    simpa [winnerRegionRealHatC_sub, winnerRegionRealHatC, himage] using hv'
 
-lemma interior_winnerRegionRealHatC_sub_paper_subset_convexHull (f : Rule ℕ C) (cand : Finset C)
+lemma interior_winnerRegionRealHatC_sub_subset_convexHull (f : Rule ℕ C) (cand : Finset C)
     (W : Finset C) (hne : (ballotSpaceC cand).Nonempty) :
-    interior (winnerRegionRealHatC_sub_paper f cand W hne) ⊆
+    interior (winnerRegionRealHatC_sub f cand W hne) ⊆
       {v : ballotSubmodule cand |
         (v : VectorR C) ∈ convexHull ℝ (toRealVector '' winnerRegionHatC f cand W hne)} := by
   classical
@@ -1526,7 +1295,7 @@ lemma interior_winnerRegionRealHatC_sub_paper_subset_convexHull (f : Rule ℕ C)
   intro v hv
   have hv' : v ∈ interior (closure S) := by
     have hclosure :=
-      winnerRegionRealHatC_sub_paper_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
+      winnerRegionRealHatC_sub_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
     simpa [hclosure] using hv
   have hmono :
       interior (closure S) ⊆ interior (closure (convexHull ℝ S)) :=
@@ -1590,7 +1359,7 @@ lemma interior_winnerRegionRealHatC_sub_paper_subset_convexHull (f : Rule ℕ C)
     exact hvimage
   simpa [Set.mem_setOf_eq, himage] using hv'''
 
-lemma mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub_paper
+lemma mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub
     (f : Rule ℕ C) (k : ℕ) (cand : Finset C) (W : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
@@ -1598,13 +1367,13 @@ lemma mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub_paper
     (hzero : IsBallotVector cand v)
     (hv :
       (⟨toRealVector v, IsBallotVector.toRealVector cand hzero⟩ : ballotSubmodule cand) ∈
-        interior (winnerRegionRealHatC_sub_paper f cand W hne)) :
+        interior (winnerRegionRealHatC_sub f cand W hne)) :
     v ∈ winnerRegionHatC f cand W hne := by
   have hv' :
       (toRealVector v : VectorR C) ∈
         convexHull ℝ (toRealVector '' winnerRegionHatC f cand W hne) := by
     have hsubset :=
-      interior_winnerRegionRealHatC_sub_paper_subset_convexHull
+      interior_winnerRegionRealHatC_sub_subset_convexHull
         (f := f) (cand := cand) (W := W) (hne := hne)
     exact hsubset hv
   exact
@@ -1615,33 +1384,25 @@ lemma mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub_paper
 lemma winnerRegionRealHatC_sub_closed (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) :
     IsClosed (winnerRegionRealHatC_sub f cand W hne) := by
-  change IsClosed
-      ((fun v : ballotSubmodule cand => (v : VectorR C)) ⁻¹'
-        winnerRegionRealHatC f cand W hne)
-  exact isClosed_induced (winnerRegionRealHatC_closed (f := f) (cand := cand) (W := W) (hne := hne))
-
-lemma winnerRegionRealHatC_sub_paper_closed (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) :
-    IsClosed (winnerRegionRealHatC_sub_paper f cand W hne) := by
   classical
   set S : Set (ballotSubmodule cand) :=
     {v | (v : VectorR C) ∈ toRealVector '' winnerRegionHatC f cand W hne}
   have hclosure :=
-    winnerRegionRealHatC_sub_paper_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
+    winnerRegionRealHatC_sub_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
   simpa [hclosure, S] using (isClosed_closure : IsClosed (closure S))
 
-lemma winnerRegionRealHatC_sub_paper_convex (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
+lemma winnerRegionRealHatC_sub_convex (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
     (W : Finset C) (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
     (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k) :
-    Convex ℝ (winnerRegionRealHatC_sub_paper f cand W hne) := by
+    Convex ℝ (winnerRegionRealHatC_sub f cand W hne) := by
   classical
   let _ : Module ℚ (ballotSubmodule cand) :=
     Module.compHom (ballotSubmodule cand) (Rat.castHom ℝ)
   set S : Set (ballotSubmodule cand) :=
     {v | (v : VectorR C) ∈ toRealVector '' winnerRegionHatC f cand W hne}
   have hclosure :=
-    winnerRegionRealHatC_sub_paper_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
+    winnerRegionRealHatC_sub_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
   have hconv_hat :
       Convex ℚ (winnerRegionHatC f cand W hne) :=
     winnerRegionHatC_convex (f := f) (k := k) (cand := cand) (W := W) (hne := hne)
@@ -1841,67 +1602,18 @@ lemma winnerRegionRealHatC_sub_interior_nonempty (f : Rule ℕ C) (k : ℕ) (can
     simpa [himage'] using hxmem
   exact ⟨hhomeo x, hx'⟩
 
-lemma winnerRegionRealHatC_sub_convex (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) :
-    Convex ℝ (winnerRegionRealHatC_sub f cand W hne) := by
-  have hconv := winnerRegionRealHatC_convex (f := f) (cand := cand) (W := W) (hne := hne)
-  simpa [winnerRegionRealHatC_sub] using
-    (Convex.linear_preimage
-      (f := (Submodule.subtypeL (ballotSubmodule cand)).toLinearMap) hconv)
-
-lemma winnerRegionRealHatC_sub_smul_mem (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) {r : ℝ} (hr : 0 ≤ r)
-    {v : ballotSubmodule cand} (hv : v ∈ winnerRegionRealHatC_sub f cand W hne) :
-    r • v ∈ winnerRegionRealHatC_sub f cand W hne := by
-  have hv' : (v : VectorR C) ∈ winnerRegionRealHatC f cand W hne := hv
-  have hmem :=
-    winnerRegionRealHatC_smul_mem (f := f) (cand := cand) (W := W) (hne := hne)
-      (r := r) (hr := hr) (v := (v : VectorR C)) hv'
-  simpa [winnerRegionRealHatC_sub] using hmem
-
-lemma winnerRegionRealHatC_sub_smul_eq (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) {r : ℝ} (hr : 0 < r) :
-    (r : ℝ) • winnerRegionRealHatC_sub f cand W hne =
-      winnerRegionRealHatC_sub f cand W hne := by
-  apply Set.Subset.antisymm
-  · rintro _ ⟨v, hv, rfl⟩
-    exact winnerRegionRealHatC_sub_smul_mem (f := f) (cand := cand) (W := W) (hne := hne)
-      (r := r) (hr := le_of_lt hr) hv
-  · intro v hv
-    have hrne : (r : ℝ) ≠ 0 := ne_of_gt hr
-    refine ⟨(1 / r : ℝ) • v, ?_, ?_⟩
-    · have hpos : 0 ≤ (1 / r : ℝ) := by
-        exact le_of_lt (one_div_pos.mpr hr)
-      exact winnerRegionRealHatC_sub_smul_mem (f := f) (cand := cand) (W := W) (hne := hne)
-        (r := (1 / r : ℝ)) (hr := hpos) hv
-    · calc
-        (r : ℝ) • ((1 / r : ℝ) • v) = (r * (1 / r : ℝ)) • v := by
-          simp [smul_smul]
-        _ = (1 : ℝ) • v := by
-          field_simp [hrne]
-        _ = v := by simp
-
-lemma winnerRegionRealHatC_sub_interior_smul (f : Rule ℕ C) (cand : Finset C) (W : Finset C)
-    (hne : (ballotSpaceC cand).Nonempty) {r : ℝ} (hr : 0 < r) :
-    (r : ℝ) • interior (winnerRegionRealHatC_sub f cand W hne) =
-      interior (winnerRegionRealHatC_sub f cand W hne) := by
-  have hrne : (r : ℝ) ≠ 0 := ne_of_gt hr
-  have h := interior_smul₀ (c := (r : ℝ)) (s := winnerRegionRealHatC_sub f cand W hne) hrne
-  simpa [winnerRegionRealHatC_sub_smul_eq (f := f) (cand := cand) (W := W) (hne := hne)
-    (r := r) hr] using h.symm
-
-lemma winnerRegionRealHatC_sub_paper_smul_eq (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
+lemma winnerRegionRealHatC_sub_smul_eq (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
     (W : Finset C) (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
     (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
     {r : ℝ} (hr : 0 < r) :
-    (r : ℝ) • winnerRegionRealHatC_sub_paper f cand W hne =
-      winnerRegionRealHatC_sub_paper f cand W hne := by
+    (r : ℝ) • winnerRegionRealHatC_sub f cand W hne =
+      winnerRegionRealHatC_sub f cand W hne := by
   classical
   set S : Set (ballotSubmodule cand) :=
     {v | (v : VectorR C) ∈ toRealVector '' winnerRegionHatC f cand W hne}
   have hclosure :=
-    winnerRegionRealHatC_sub_paper_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
+    winnerRegionRealHatC_sub_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
   have hS_smul_rat : ∀ {q : ℚ}, 0 < q → (q : ℝ) • S ⊆ S := by
     intro q hq x hx
     rcases hx with ⟨s, hs, rfl⟩
@@ -1997,63 +1709,63 @@ lemma winnerRegionRealHatC_sub_paper_smul_eq (f : Rule ℕ C) (k : ℕ) (cand : 
         _ = x := by simp
     simpa [hclosure] using hx''
 
-lemma winnerRegionRealHatC_sub_paper_interior_smul (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
+lemma winnerRegionRealHatC_sub_interior_smul (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
     (W : Finset C) (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
     (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
     {r : ℝ} (hr : 0 < r) :
-    (r : ℝ) • interior (winnerRegionRealHatC_sub_paper f cand W hne) =
-      interior (winnerRegionRealHatC_sub_paper f cand W hne) := by
+    (r : ℝ) • interior (winnerRegionRealHatC_sub f cand W hne) =
+      interior (winnerRegionRealHatC_sub f cand W hne) := by
   have hrne : (r : ℝ) ≠ 0 := ne_of_gt hr
   have h := interior_smul₀ (c := (r : ℝ))
-    (s := winnerRegionRealHatC_sub_paper f cand W hne) hrne
-  simpa [winnerRegionRealHatC_sub_paper_smul_eq (f := f) (k := k) (cand := cand) (W := W)
+    (s := winnerRegionRealHatC_sub f cand W hne) hrne
+  simpa [winnerRegionRealHatC_sub_smul_eq (f := f) (k := k) (cand := cand) (W := W)
     (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf)
     (r := r) hr] using h.symm
 
-lemma winnerRegionRealHatC_sub_paper_disjoint_interior (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
+lemma winnerRegionRealHatC_sub_disjoint_interior (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
     (W1 W2 : Finset C) (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f)
     (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
     (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
     (hnon : Rule.NonImposing f cand k) (hW1 : W1 ∈ CommitteesC cand k)
     (hW2 : W2 ∈ CommitteesC cand k) (hneq : W1 ≠ W2) :
-    Disjoint (interior (winnerRegionRealHatC_sub_paper f cand W1 hne))
-      (interior (winnerRegionRealHatC_sub_paper f cand W2 hne)) := by
+    Disjoint (interior (winnerRegionRealHatC_sub f cand W1 hne))
+      (interior (winnerRegionRealHatC_sub f cand W2 hne)) := by
   classical
   have hW1' := (mem_CommitteesC_iff (cand := cand) (W := W1) (k := k)).1 hW1
   refine Set.disjoint_left.2 ?_
   intro x hx1 hx2
   have hopen :
       IsOpen
-        (interior (winnerRegionRealHatC_sub_paper f cand W1 hne) ∩
-          interior (winnerRegionRealHatC_sub_paper f cand W2 hne)) := by
+        (interior (winnerRegionRealHatC_sub f cand W1 hne) ∩
+          interior (winnerRegionRealHatC_sub f cand W2 hne)) := by
     exact isOpen_interior.inter isOpen_interior
   have hne' :
-      (interior (winnerRegionRealHatC_sub_paper f cand W1 hne) ∩
-        interior (winnerRegionRealHatC_sub_paper f cand W2 hne)).Nonempty :=
+      (interior (winnerRegionRealHatC_sub f cand W1 hne) ∩
+        interior (winnerRegionRealHatC_sub f cand W2 hne)).Nonempty :=
     ⟨x, ⟨hx1, hx2⟩⟩
   rcases exists_ratBallot_in_open_submodule (cand := cand)
       (U :=
-        interior (winnerRegionRealHatC_sub_paper f cand W1 hne) ∩
-          interior (winnerRegionRealHatC_sub_paper f cand W2 hne))
+        interior (winnerRegionRealHatC_sub f cand W1 hne) ∩
+          interior (winnerRegionRealHatC_sub f cand W2 hne))
       (hopen := hopen) (hne := hne') with ⟨q, hqzero, hqmem⟩
   have hqmem1 :
       (⟨toRealVector q, IsBallotVector.toRealVector cand hqzero⟩ : ballotSubmodule cand) ∈
-        interior (winnerRegionRealHatC_sub_paper f cand W1 hne) := by
+        interior (winnerRegionRealHatC_sub f cand W1 hne) := by
     exact hqmem.1
   have hqmem2 :
       (⟨toRealVector q, IsBallotVector.toRealVector cand hqzero⟩ : ballotSubmodule cand) ∈
-        interior (winnerRegionRealHatC_sub_paper f cand W2 hne) := by
+        interior (winnerRegionRealHatC_sub f cand W2 hne) := by
     exact hqmem.2
   have hqW1 :
       q ∈ winnerRegionHatC f cand W1 hne :=
-    mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub_paper
+    mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub
       (f := f) (k := k) (cand := cand) (W := W1) (hne := hne) (hanon := hanon)
       (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf) (v := q)
       (hzero := hqzero) hqmem1
   have hqW2 :
       q ∈ winnerRegionHatC f cand W2 hne :=
-    mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub_paper
+    mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub
       (f := f) (k := k) (cand := cand) (W := W2) (hne := hne) (hanon := hanon)
       (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf) (v := q)
       (hzero := hqzero) hqmem2
@@ -2086,7 +1798,7 @@ lemma winnerRegionRealHatC_sub_paper_disjoint_interior (f : Rule ℕ C) (k : ℕ
   set vA : ballotSubmodule P.candidates :=
     ⟨toRealVector (profileVectorRat P), IsBallotVector.toRealVector P.candidates hzeroA⟩
   have hv0mem :
-      v0 ∈ interior (winnerRegionRealHatC_sub_paper f P.candidates W2 hne) := by
+      v0 ∈ interior (winnerRegionRealHatC_sub f P.candidates W2 hne) := by
     simpa [v0] using hqmem2
   set u : ballotSubmodule P.candidates := vA - v0
   by_cases hnorm : u = 0
@@ -2127,18 +1839,18 @@ lemma winnerRegionRealHatC_sub_paper_disjoint_interior (f : Rule ℕ C) (k : ℕ
     exact (hneq this.symm).elim
   · have hVnhds :
         (fun t : ℝ => v0 + t • u) ⁻¹'
-          interior (winnerRegionRealHatC_sub_paper f P.candidates W2 hne) ∈ nhds (0 : ℝ) := by
+          interior (winnerRegionRealHatC_sub f P.candidates W2 hne) ∈ nhds (0 : ℝ) := by
       have hcont : Continuous fun t : ℝ => v0 + t • u := by
         simpa using (continuous_const.add (continuous_id.smul continuous_const))
       have hVopen :
           IsOpen
             ((fun t : ℝ => v0 + t • u) ⁻¹'
-              interior (winnerRegionRealHatC_sub_paper f P.candidates W2 hne)) :=
+              interior (winnerRegionRealHatC_sub f P.candidates W2 hne)) :=
         isOpen_interior.preimage hcont
       have hVmem :
           (0 : ℝ) ∈
             (fun t : ℝ => v0 + t • u) ⁻¹'
-              interior (winnerRegionRealHatC_sub_paper f P.candidates W2 hne) := by
+              interior (winnerRegionRealHatC_sub f P.candidates W2 hne) := by
         simpa [hv0mem]
       exact IsOpen.mem_nhds hVopen hVmem
     rcases Metric.mem_nhds_iff.mp hVnhds with ⟨ε, hεpos, hball⟩
@@ -2150,7 +1862,7 @@ lemma winnerRegionRealHatC_sub_paper_disjoint_interior (f : Rule ℕ C) (k : ℕ
     have hrltε : (r : ℝ) < ε := (lt_min_iff.mp hrlt).2
     set w0 : ballotSubmodule P.candidates := v0 + (r : ℝ) • u
     have hw0mem :
-        w0 ∈ interior (winnerRegionRealHatC_sub_paper f P.candidates W2 hne) := by
+        w0 ∈ interior (winnerRegionRealHatC_sub f P.candidates W2 hne) := by
       have hrltε_norm : ‖(r : ℝ)‖ < ε := by
         have hnonneg : (0 : ℝ) ≤ (r : ℝ) := le_of_lt hrpos'
         calc
@@ -2164,7 +1876,7 @@ lemma winnerRegionRealHatC_sub_paper_disjoint_interior (f : Rule ℕ C) (k : ℕ
       have hmem :
           (r : ℝ) ∈
             (fun t : ℝ => v0 + t • u) ⁻¹'
-              interior (winnerRegionRealHatC_sub_paper f P.candidates W2 hne) :=
+              interior (winnerRegionRealHatC_sub f P.candidates W2 hne) :=
         hball hrmem
       simpa [w0] using hmem
     have hrposQ : 0 < r := by exact_mod_cast hrpos'
@@ -2187,10 +1899,10 @@ lemma winnerRegionRealHatC_sub_paper_disjoint_interior (f : Rule ℕ C) (k : ℕ
       have hw0mem' :
           (⟨toRealVector qcomb, IsBallotVector.toRealVector P.candidates hqcomb_zero⟩ :
               ballotSubmodule P.candidates) ∈
-            interior (winnerRegionRealHatC_sub_paper f P.candidates W2 hne) := by
+            interior (winnerRegionRealHatC_sub f P.candidates W2 hne) := by
         simpa [hw0eq] using hw0mem
       exact
-        mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub_paper
+        mem_winnerRegionHatC_of_mem_interior_winnerRegionRealHatC_sub
           (f := f) (k := k) (cand := P.candidates) (W := W2) (hne := hne) (hanon := hanon)
           (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf) (v := qcomb)
           (hzero := hqcomb_zero) hw0mem'
@@ -2268,26 +1980,26 @@ lemma winnerRegionRealHatC_sub_paper_disjoint_interior (f : Rule ℕ C) (k : ℕ
 lemma winnerRegionRealHatC_sub_separating (f : Rule ℕ C) (cand : Finset C)
     (W1 W2 : Finset C) (hne : (ballotSpaceC cand).Nonempty)
     (hdisj :
-      Disjoint (interior (winnerRegionRealHatC_sub_paper f cand W1 hne))
-        (interior (winnerRegionRealHatC_sub_paper f cand W2 hne)))
-    (hne1 : (interior (winnerRegionRealHatC_sub_paper f cand W1 hne)).Nonempty)
-    (hne2 : (interior (winnerRegionRealHatC_sub_paper f cand W2 hne)).Nonempty)
-    (hconv1 : Convex ℝ (winnerRegionRealHatC_sub_paper f cand W1 hne))
-    (hconv2 : Convex ℝ (winnerRegionRealHatC_sub_paper f cand W2 hne))
+      Disjoint (interior (winnerRegionRealHatC_sub f cand W1 hne))
+        (interior (winnerRegionRealHatC_sub f cand W2 hne)))
+    (hne1 : (interior (winnerRegionRealHatC_sub f cand W1 hne)).Nonempty)
+    (hne2 : (interior (winnerRegionRealHatC_sub f cand W2 hne)).Nonempty)
+    (hconv1 : Convex ℝ (winnerRegionRealHatC_sub f cand W1 hne))
+    (hconv2 : Convex ℝ (winnerRegionRealHatC_sub f cand W2 hne))
     (hsmul1 :
       ∀ {r : ℝ}, 0 < r →
-        (r : ℝ) • interior (winnerRegionRealHatC_sub_paper f cand W1 hne) =
-          interior (winnerRegionRealHatC_sub_paper f cand W1 hne))
+        (r : ℝ) • interior (winnerRegionRealHatC_sub f cand W1 hne) =
+          interior (winnerRegionRealHatC_sub f cand W1 hne))
     (hsmul2 :
       ∀ {r : ℝ}, 0 < r →
-        (r : ℝ) • interior (winnerRegionRealHatC_sub_paper f cand W2 hne) =
-          interior (winnerRegionRealHatC_sub_paper f cand W2 hne)) :
+        (r : ℝ) • interior (winnerRegionRealHatC_sub f cand W2 hne) =
+          interior (winnerRegionRealHatC_sub f cand W2 hne)) :
     ∃ φ : StrongDual ℝ (ballotSubmodule cand),
-      (∀ v ∈ winnerRegionRealHatC_sub_paper f cand W1 hne, 0 ≤ φ v) ∧
-      (∀ v ∈ winnerRegionRealHatC_sub_paper f cand W2 hne, φ v ≤ 0) ∧ φ ≠ 0 := by
+      (∀ v ∈ winnerRegionRealHatC_sub f cand W1 hne, 0 ≤ φ v) ∧
+      (∀ v ∈ winnerRegionRealHatC_sub f cand W2 hne, φ v ≤ 0) ∧ φ ≠ 0 := by
   classical
-  set S1 := winnerRegionRealHatC_sub_paper f cand W1 hne
-  set S2 := winnerRegionRealHatC_sub_paper f cand W2 hne
+  set S1 := winnerRegionRealHatC_sub f cand W1 hne
+  set S2 := winnerRegionRealHatC_sub f cand W2 hne
   have hconv1' : Convex ℝ (interior S1) := hconv1.interior
   have hconv2' : Convex ℝ (interior S2) := hconv2.interior
   have hopen1 : IsOpen (interior S1) := isOpen_interior
@@ -2383,9 +2095,9 @@ lemma winnerRegionRealHatC_sub_separating (f : Rule ℕ C) (cand : Finset C)
       closure (interior S2) ⊆ {v | 0 ≤ φ v} :=
     closure_minimal hsubset2 hclosed_ge
   have hclosedS1 : IsClosed S1 :=
-    winnerRegionRealHatC_sub_paper_closed (f := f) (cand := cand) (W := W1) (hne := hne)
+    winnerRegionRealHatC_sub_closed (f := f) (cand := cand) (W := W1) (hne := hne)
   have hclosedS2 : IsClosed S2 :=
-    winnerRegionRealHatC_sub_paper_closed (f := f) (cand := cand) (W := W2) (hne := hne)
+    winnerRegionRealHatC_sub_closed (f := f) (cand := cand) (W := W2) (hne := hne)
   have hclosure1' :
       closure (interior S1) = S1 := by
     have h :=
@@ -2416,5 +2128,330 @@ lemma winnerRegionRealHatC_sub_separating (f : Rule ℕ C) (cand : Finset C)
         simpa [hclosure2', S2] using hv
       exact hclosure2 this
     simpa [ψ] using hv'
+
+lemma winnerRegionRealHatC_sub_separating_of_nonimposing (f : Rule ℕ C) (k : ℕ)
+    (cand : Finset C) (W1 W2 : Finset C) (hne : (ballotSpaceC cand).Nonempty)
+    (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
+    (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
+    (hnon : Rule.NonImposing f cand k) (hW1 : W1 ∈ CommitteesC cand k)
+    (hW2 : W2 ∈ CommitteesC cand k) (hneq : W1 ≠ W2) :
+    ∃ φ : StrongDual ℝ (ballotSubmodule cand),
+      (∀ v ∈ winnerRegionRealHatC_sub f cand W1 hne, 0 ≤ φ v) ∧
+      (∀ v ∈ winnerRegionRealHatC_sub f cand W2 hne, φ v ≤ 0) ∧ φ ≠ 0 := by
+  have hdisj :=
+    winnerRegionRealHatC_sub_disjoint_interior (f := f) (k := k) (cand := cand)
+      (W1 := W1) (W2 := W2) (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu)
+      (hbc := hbc) (hwf := hwf) (hnon := hnon) hW1 hW2 hneq
+  have hne1 :=
+    winnerRegionRealHatC_sub_interior_nonempty (f := f) (k := k) (cand := cand) (W := W1)
+      (hne := hne) (hwf := hwf) (hanon := hanon) (hcons := hcons) (hneu := hneu)
+      (hbc := hbc) hW1
+  have hne2 :=
+    winnerRegionRealHatC_sub_interior_nonempty (f := f) (k := k) (cand := cand) (W := W2)
+      (hne := hne) (hwf := hwf) (hanon := hanon) (hcons := hcons) (hneu := hneu)
+      (hbc := hbc) hW2
+  have hconv1 :=
+    winnerRegionRealHatC_sub_convex (f := f) (k := k) (cand := cand) (W := W1) (hne := hne)
+      (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf)
+  have hconv2 :=
+    winnerRegionRealHatC_sub_convex (f := f) (k := k) (cand := cand) (W := W2) (hne := hne)
+      (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf)
+  have hsmul1 :
+      ∀ {r : ℝ}, 0 < r →
+        (r : ℝ) • interior (winnerRegionRealHatC_sub f cand W1 hne) =
+          interior (winnerRegionRealHatC_sub f cand W1 hne) := by
+    intro r hr
+    simpa using
+      (winnerRegionRealHatC_sub_interior_smul (f := f) (k := k) (cand := cand) (W := W1)
+        (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc)
+        (hwf := hwf) (r := r) hr)
+  have hsmul2 :
+      ∀ {r : ℝ}, 0 < r →
+        (r : ℝ) • interior (winnerRegionRealHatC_sub f cand W2 hne) =
+          interior (winnerRegionRealHatC_sub f cand W2 hne) := by
+    intro r hr
+    simpa using
+      (winnerRegionRealHatC_sub_interior_smul (f := f) (k := k) (cand := cand) (W := W2)
+        (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc)
+        (hwf := hwf) (r := r) hr)
+  exact
+    winnerRegionRealHatC_sub_separating (f := f) (cand := cand) (W1 := W1) (W2 := W2)
+      (hne := hne) hdisj hne1 hne2 hconv1 hconv2 hsmul1 hsmul2
+
+lemma jointHyperplane (f : Rule ℕ C) (k : ℕ) (cand : Finset C) (W1 W2 : Finset C)
+    (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f)
+    (hneu : Rule.Neutral f) (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
+    (hnon : Rule.NonImposing f cand k) (hW1 : W1 ∈ CommitteesC cand k)
+    (hW2 : W2 ∈ CommitteesC cand k) (hneq : W1 ≠ W2) :
+    ∃ φ : StrongDual ℝ (ballotSubmodule cand),
+      (∀ v ∈ winnerRegionRealHatC_sub f cand W1 hne, 0 ≤ φ v) ∧
+      (∀ v ∈ winnerRegionRealHatC_sub f cand W2 hne, φ v ≤ 0) ∧ φ ≠ 0 := by
+  exact
+    winnerRegionRealHatC_sub_separating_of_nonimposing (f := f) (k := k) (cand := cand)
+      (W1 := W1) (W2 := W2) (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu)
+      (hbc := hbc) (hwf := hwf) (hnon := hnon) (hW1 := hW1) (hW2 := hW2) (hneq := hneq)
+
+lemma mem_interior_halfspace_pos (cand : Finset C)
+    (φ : StrongDual ℝ (ballotSubmodule cand)) (hφ : φ ≠ 0)
+    {x : ballotSubmodule cand} (hx : x ∈ interior {v : ballotSubmodule cand | 0 ≤ φ v}) :
+    0 < φ x := by
+  have hxle : 0 ≤ φ x := by
+    have hx' : x ∈ {v : ballotSubmodule cand | 0 ≤ φ v} := interior_subset hx
+    simpa using hx'
+  by_contra hpos
+  have hx0 : φ x = 0 := le_antisymm (le_of_not_gt hpos) hxle
+  have hex : ∃ w : ballotSubmodule cand, φ w ≠ 0 := by
+    by_contra h
+    apply hφ
+    ext w
+    have : φ w = 0 := by
+      by_contra hw
+      exact h ⟨w, hw⟩
+    simpa using this
+  rcases hex with ⟨w, hwne⟩
+  have hwneg : ∃ wneg : ballotSubmodule cand, φ wneg < 0 := by
+    by_cases hposw : 0 < φ w
+    · refine ⟨-w, ?_⟩
+      have : φ (-w) = -φ w := by simp
+      linarith
+    · have hle : φ w ≤ 0 := le_of_not_gt hposw
+      have hlt : φ w < 0 := lt_of_le_of_ne hle hwne
+      exact ⟨w, hlt⟩
+  rcases hwneg with ⟨wneg, hwneg⟩
+  have hVnhds :
+      (fun t : ℝ => x + t • wneg) ⁻¹' interior {v : ballotSubmodule cand | 0 ≤ φ v} ∈
+        nhds (0 : ℝ) := by
+    have hcont : Continuous fun t : ℝ => x + t • wneg := by
+      simpa using (continuous_const.add (continuous_id.smul continuous_const))
+    have hVopen :
+        IsOpen
+          ((fun t : ℝ => x + t • wneg) ⁻¹' interior {v : ballotSubmodule cand | 0 ≤ φ v}) :=
+      isOpen_interior.preimage hcont
+    have hVmem :
+        (0 : ℝ) ∈
+          (fun t : ℝ => x + t • wneg) ⁻¹' interior {v : ballotSubmodule cand | 0 ≤ φ v} := by
+      simpa [hx]
+    exact IsOpen.mem_nhds hVopen hVmem
+  rcases Metric.mem_nhds_iff.mp hVnhds with ⟨ε, hεpos, hball⟩
+  rcases exists_between hεpos with ⟨r, hrpos, hrlt⟩
+  have hrpos' : 0 < (r : ℝ) := hrpos
+  have hrmem : (r : ℝ) ∈ Metric.ball (0 : ℝ) ε := by
+    have hnonneg : (0 : ℝ) ≤ (r : ℝ) := le_of_lt hrpos'
+    have hrltε_norm : ‖(r : ℝ)‖ < ε := by
+      calc
+        ‖(r : ℝ)‖ = |(r : ℝ)| := Real.norm_eq_abs _
+        _ = (r : ℝ) := abs_of_nonneg hnonneg
+        _ < ε := hrlt
+    have hdist : dist (r : ℝ) 0 < ε := by
+      simpa [dist_eq_norm] using hrltε_norm
+    simpa [Metric.mem_ball] using hdist
+  have hxmem :
+      x + (r : ℝ) • wneg ∈ interior {v : ballotSubmodule cand | 0 ≤ φ v} :=
+    hball hrmem
+  have hxmem' : x + (r : ℝ) • wneg ∈ {v : ballotSubmodule cand | 0 ≤ φ v} :=
+    interior_subset hxmem
+  have hφcalc :
+      φ (x + (r : ℝ) • wneg) = (r : ℝ) * φ wneg := by
+    simp [hx0]
+  have hφneg : φ (x + (r : ℝ) • wneg) < 0 := by
+    have : (r : ℝ) * φ wneg < 0 := by
+      exact mul_neg_of_pos_of_neg hrpos' hwneg
+    simpa [hφcalc] using this
+  exact (not_le_of_gt hφneg) (by simpa using hxmem')
+
+noncomputable def permuteVectorR_sub_linear (cand : Finset C) (τ : Equiv.Perm C)
+    (hCand : cand.image τ = cand) :
+    ballotSubmodule cand →ₗ[ℝ] ballotSubmodule cand where
+  toFun v :=
+    ⟨permuteVectorR τ (v : VectorR C), by
+      have h := IsBallotVector.permuteR (cand := cand) (τ := τ)
+        (v := (v : VectorR C)) v.property
+      simpa [hCand] using h⟩
+  map_add' := by
+    intro v w
+    ext A
+    simp [permuteVectorR]
+  map_smul' := by
+    intro r v
+    ext A
+    simp [permuteVectorR]
+
+noncomputable def permuteStrongDual (cand : Finset C) (τ : Equiv.Perm C)
+    (hCand : cand.image τ = cand) (φ : StrongDual ℝ (ballotSubmodule cand)) :
+    StrongDual ℝ (ballotSubmodule cand) := by
+  classical
+  have hCand' : cand.image τ.symm = cand := by
+    have h := congrArg (Finset.image τ.symm) hCand
+    simpa [Finset.image_image, Function.comp] using h.symm
+  exact
+    φ.comp ((permuteVectorR_sub_linear (cand := cand) (τ := τ.symm) hCand').toContinuousLinearMap)
+
+lemma jointEasySymmetry (f : Rule ℕ C) (k : ℕ) (cand : Finset C) (W1 W2 W1' W2' : Finset C)
+    (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f)
+    (hneu : Rule.Neutral f) (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
+    (τ : Equiv.Perm C) (hCand : cand.image τ = cand)
+    (hτW1 : permuteCommittee τ W1 = W1') (hτW2 : permuteCommittee τ W2 = W2')
+    (u : StrongDual ℝ (ballotSubmodule cand))
+    (hu1 : ∀ v ∈ winnerRegionRealHatC_sub f cand W1 hne, 0 ≤ u v)
+    (hu2 : ∀ v ∈ winnerRegionRealHatC_sub f cand W2 hne, u v ≤ 0) :
+    (∀ v ∈ winnerRegionRealHatC_sub f cand W1' hne,
+        0 ≤ permuteStrongDual cand τ hCand u v) ∧
+      (∀ v ∈ winnerRegionRealHatC_sub f cand W2' hne,
+        permuteStrongDual cand τ hCand u v ≤ 0) := by
+  classical
+  have hCand' : cand.image τ.symm = cand := by
+    have h := congrArg (Finset.image τ.symm) hCand
+    simpa [Finset.image_image, Function.comp] using h.symm
+  have hτW1' : permuteCommittee τ.symm W1' = W1 := by
+    have h := permuteCommittee_symm (τ := τ.symm) (W := W1)
+    simpa [hτW1] using h
+  have hτW2' : permuteCommittee τ.symm W2' = W2 := by
+    have h := permuteCommittee_symm (τ := τ.symm) (W := W2)
+    simpa [hτW2] using h
+  constructor
+  · intro v hv
+    have hv' : (v : VectorR C) ∈ winnerRegionRealHatC f cand W1' hne := by
+      simpa [winnerRegionRealHatC_sub] using hv
+    have hv'' :
+        permuteVectorR τ.symm (v : VectorR C) ∈ winnerRegionRealHatC f cand W1 hne := by
+      have hv'' :=
+        winnerRegionRealHatC_neutral_fix (f := f) (k := k) (cand := cand) (W := W1')
+          (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc)
+          (τ := τ.symm) (hCand := hCand') (hwf := hwf) (v := (v : VectorR C)) hv'
+      simpa [hτW1'] using hv''
+    have hv''' :
+        permuteVectorR_sub_linear (cand := cand) (τ := τ.symm) hCand' v ∈
+          winnerRegionRealHatC_sub f cand W1 hne := by
+      simpa [winnerRegionRealHatC_sub] using hv''
+    simpa [permuteStrongDual] using hu1 _ hv'''
+  · intro v hv
+    have hv' : (v : VectorR C) ∈ winnerRegionRealHatC f cand W2' hne := by
+      simpa [winnerRegionRealHatC_sub] using hv
+    have hv'' :
+        permuteVectorR τ.symm (v : VectorR C) ∈ winnerRegionRealHatC f cand W2 hne := by
+      have hv'' :=
+        winnerRegionRealHatC_neutral_fix (f := f) (k := k) (cand := cand) (W := W2')
+          (hne := hne) (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc)
+          (τ := τ.symm) (hCand := hCand') (hwf := hwf) (v := (v : VectorR C)) hv'
+      simpa [hτW2'] using hv''
+    have hv''' :
+        permuteVectorR_sub_linear (cand := cand) (τ := τ.symm) hCand' v ∈
+          winnerRegionRealHatC_sub f cand W2 hne := by
+      simpa [winnerRegionRealHatC_sub] using hv''
+    simpa [permuteStrongDual] using hu2 _ hv'''
+
+lemma jointPolyhedron (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
+    (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f)
+    (hneu : Rule.Neutral f) (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
+    (u : Finset C → Finset C → StrongDual ℝ (ballotSubmodule cand))
+    (hsep :
+      ∀ W1 W2 : Finset C, W1 ∈ CommitteesC cand k → W2 ∈ CommitteesC cand k → W1 ≠ W2 →
+        (∀ v ∈ winnerRegionRealHatC_sub f cand W1 hne, 0 ≤ u W1 W2 v) ∧
+          (∀ v ∈ winnerRegionRealHatC_sub f cand W2 hne, u W1 W2 v ≤ 0) ∧ u W1 W2 ≠ 0) :
+    ∀ W1 ∈ CommitteesC cand k,
+      winnerRegionRealHatC_sub f cand W1 hne =
+        {v : ballotSubmodule cand |
+          ∀ W2 ∈ CommitteesC cand k, W2 ≠ W1 → 0 ≤ u W1 W2 v} := by
+  classical
+  intro W1 hW1
+  set S : Set (ballotSubmodule cand) :=
+    {v | ∀ W2 ∈ CommitteesC cand k, W2 ≠ W1 → 0 ≤ u W1 W2 v}
+  have hsubset : winnerRegionRealHatC_sub f cand W1 hne ⊆ S := by
+    intro v hv
+    intro W2 hW2 hneq
+    exact (hsep W1 W2 hW1 hW2 hneq.symm).1 v hv
+  have hconv : Convex ℝ S := by
+    intro x hx y hy a b ha hb hab
+    intro W2 hW2 hneq
+    have hx' := hx W2 hW2 hneq
+    have hy' := hy W2 hW2 hneq
+    have hcalc :
+        u W1 W2 (a • x + b • y) = a * u W1 W2 x + b * u W1 W2 y := by
+      simp
+    have : 0 ≤ a * u W1 W2 x + b * u W1 W2 y := by
+      nlinarith
+    simpa [hcalc] using this
+  have hclosed : IsClosed S := by
+    have hclosed_half : ∀ W2, IsClosed {v : ballotSubmodule cand | 0 ≤ u W1 W2 v} := by
+      intro W2
+      have hclosed' : IsClosed (Set.Ici (0 : ℝ)) := isClosed_Ici
+      have hpre : IsClosed (u W1 W2 ⁻¹' Set.Ici (0 : ℝ)) :=
+        IsClosed.preimage (u W1 W2).continuous hclosed'
+      simpa [Set.preimage] using hpre
+    have hclosed' :
+        IsClosed (⋂ (W2 : Finset C) (hW2 : W2 ∈ CommitteesC cand k) (hneq : W2 ≠ W1),
+          {v : ballotSubmodule cand | 0 ≤ u W1 W2 v}) := by
+      refine isClosed_iInter ?_
+      intro W2
+      refine isClosed_iInter ?_
+      intro hW2
+      refine isClosed_iInter ?_
+      intro hneq
+      exact hclosed_half W2
+    have hS :
+        S =
+          ⋂ (W2 : Finset C) (hW2 : W2 ∈ CommitteesC cand k) (hneq : W2 ≠ W1),
+            {v : ballotSubmodule cand | 0 ≤ u W1 W2 v} := by
+      ext v
+      simp [S]
+    simpa [hS] using hclosed'
+  have hinter_nonempty :
+      (interior S).Nonempty := by
+    have hneW1 :=
+      winnerRegionRealHatC_sub_interior_nonempty (f := f) (k := k) (cand := cand) (W := W1)
+        (hne := hne) (hwf := hwf) (hanon := hanon) (hcons := hcons) (hneu := hneu)
+        (hbc := hbc) hW1
+    have hmono : interior (winnerRegionRealHatC_sub f cand W1 hne) ⊆ interior S :=
+      interior_mono hsubset
+    rcases hneW1 with ⟨x, hx⟩
+    exact ⟨x, hmono hx⟩
+  have hinter_subset :
+      interior S ⊆ winnerRegionRealHatC_sub f cand W1 hne := by
+    intro v hv
+    have hvunion :
+        v ∈ ⋃ W ∈ CommitteesC cand k, winnerRegionRealHatC_sub f cand W hne := by
+      have : v ∈ (Set.univ : Set (ballotSubmodule cand)) := by simp
+      simpa [winnerRegionRealHatC_sub_union_univ (f := f) (k := k) (cand := cand) (hne := hne)
+        (hwf := hwf)] using this
+    rcases Set.mem_iUnion.mp hvunion with ⟨W2, hvunion⟩
+    rcases Set.mem_iUnion.mp hvunion with ⟨hW2, hvW2⟩
+    by_cases hW2eq : W2 = W1
+    · simpa [hW2eq] using hvW2
+    · have hneq' : W1 ≠ W2 := by
+        intro h
+        exact hW2eq h.symm
+      have hvhalf :
+          v ∈ interior {v : ballotSubmodule cand | 0 ≤ u W1 W2 v} := by
+        have hmono :
+            interior S ⊆ interior {v : ballotSubmodule cand | 0 ≤ u W1 W2 v} := by
+          refine interior_mono ?_
+          intro v hv'
+          exact hv' W2 hW2 hW2eq
+        exact hmono hv
+      have hvpos : 0 < u W1 W2 v := by
+        exact mem_interior_halfspace_pos (cand := cand) (φ := u W1 W2)
+          (hφ := (hsep W1 W2 hW1 hW2 hneq').2.2) hvhalf
+      have hvle : u W1 W2 v ≤ 0 :=
+        (hsep W1 W2 hW1 hW2 hneq').2.1 v hvW2
+      exact (not_lt_of_ge hvle hvpos).elim
+  have hclosure :
+      closure (interior S) ⊆ winnerRegionRealHatC_sub f cand W1 hne :=
+    closure_minimal hinter_subset
+      (winnerRegionRealHatC_sub_closed (f := f) (cand := cand) (W := W1) (hne := hne))
+  have hclosure_eq : closure (interior S) = S := by
+    have h :=
+      Convex.closure_interior_eq_closure_of_nonempty_interior (s := S) hconv hinter_nonempty
+    simpa [IsClosed.closure_eq hclosed] using h
+  have hsubset' : S ⊆ winnerRegionRealHatC_sub f cand W1 hne := by
+    intro v hv
+    have : v ∈ closure (interior S) := by
+      simpa [hclosure_eq] using hv
+    exact hclosure this
+  ext v
+  constructor
+  · intro hv
+    exact hsubset hv
+  · intro hv
+    exact hsubset' hv
 
 end DongLederer
