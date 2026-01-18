@@ -3,6 +3,10 @@
 This folder develops the Dong-Lederer characterization proof for approval-based
 committee rules in Lean.
 
+## Original paper
+
+The original paper we are formalizing is available at `papers/thiele-characterization.tex` in the root of the project. This should be read in relevant parts to understand the formalization.
+
 ## Files
 
 - `Profiles.lean`: Core profile structure (voters, candidates, ballots), disjoint
@@ -18,6 +22,7 @@ committee rules in Lean.
   fresh voter IDs and a permutation.
 - `Convexity.lean`: Disjoint-sum and duplication lemmas specialized to `ℕ`,
   showing additive/scaling closure of winner regions.
+- `QConvexity.lean`: ℚ/ℝ convexity bridge (`closure` of ℚ-convex set is ℝ-convex).
 - `NatScaling.lean`: Alternative duplication/sum construction using `Sum`-tagging
   and relabeling back to `ℕ`, plus the induced vector-scaling lemma.
 - `Domain.lean`: Ballot space for a fixed candidate set, construction of profiles
@@ -32,7 +37,7 @@ committee rules in Lean.
   regions, their real closures, and separation of points from closed cones.
   Adds the ballot-space submodule and the open-open separation setup for
   hyperplane arguments (`winnerRegionRealHatC_sub_*`,
-  `winnerRegionRealHatC_sub_separating`), plus rational-density scaffolding
+  `winnerRegionRealHatC_sub_separating` for the paper regions), plus rational-density scaffolding
   in the ballot submodule (`ratCoord`/`realCoord`, `ratBallotSet`/`realBallotSet`,
   `closure_ratBallotSet`, `exists_ratVector_of_mem_ratBallotSet`,
   `exists_ratBallot_in_open_submodule`) and coverage/nonemptiness lemmas
@@ -66,9 +71,11 @@ committee rules in Lean.
   (`mem_span_toReal_of_mem_span_ballotIndex`,
   `restrictBallotVec_mem_span_of_toReal_mem_winnerConeHatC`).
 - Hyperplane argument setup in the ballot-space submodule: `ballotSubmodule`,
-  `winnerRegionRealHatC_sub_*` (closed/convex/cone/interior scaling) and the
-  open-open separation lemma `winnerRegionRealHatC_sub_separating` (still
-  requires disjoint/nonempty interiors), plus rational-density and coverage
+  `winnerRegionRealHatC_sub_*` (closed/convex/cone/interior scaling), the paper
+  variants `winnerRegionRealHatC_sub_paper_*`, and the open-open separation
+  lemma `winnerRegionRealHatC_sub_separating` (now based on paper regions, and
+  still requires disjoint/nonempty interiors plus convexity/positive-scaling
+  hypotheses), plus rational-density and coverage
   lemmas for the ballot submodule (see above).
 
 Not yet formalized: hyperplane lemmas

@@ -31,4 +31,8 @@ lemma convex_interior_closure_subset {s : Set E} (hs : Convex ℝ s) :
       (hs.interior_nonempty_iff_affineSpan_eq_top).2 hspan_s
     exact (hne this).elim
 
+lemma convexHull_interior_closure_subset (s : Set E) :
+    interior (closure (convexHull ℝ s)) ⊆ convexHull ℝ s := by
+  exact convex_interior_closure_subset (s := convexHull ℝ s) (convex_convexHull ℝ s)
+
 end DongLederer
