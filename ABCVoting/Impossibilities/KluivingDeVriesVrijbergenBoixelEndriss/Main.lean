@@ -144,34 +144,16 @@ theorem kluiving_impossibility
 
   have stepR : ∀ t, 4 ≤ t → R t → R (t - 1) := by
     intro t ht hRt
-    rcases hRt with ⟨g, gwf, geff, gprop, gsp⟩
-    have ht_pos : 1 ≤ t := by linarith
-    have h2 : 3 ≤ t - 1 := by
-      have ht' : 3 < t := lt_of_lt_of_le (by decide) ht
-      exact Nat.le_pred_of_lt ht'
-    obtain ⟨g', g'wf, g'eff, g'prop, g'sp⟩ :=
-      KluivingDeVriesVrijbergenBoixelEndriss.InductionK.induction_k (k := t - 1) h2
-        (by
-          have hsub : (t - 1) + 1 = t := Nat.sub_add_cancel ht_pos
-          have hsub2 : (t - 1) + 2 = t + 1 := by linarith
-          simpa [hsub, hsub2] using g)
-        (by
-          have hsub : (t - 1) + 1 = t := Nat.sub_add_cancel ht_pos
-          have hsub2 : (t - 1) + 2 = t + 1 := by linarith
-          convert gwf using 1 <;> simp [hsub, hsub2])
-        (by
-          have hsub : (t - 1) + 1 = t := Nat.sub_add_cancel ht_pos
-          have hsub2 : (t - 1) + 2 = t + 1 := by linarith
-          convert geff using 1 <;> simp [hsub, hsub2])
-        (by
-          have hsub : (t - 1) + 1 = t := Nat.sub_add_cancel ht_pos
-          have hsub2 : (t - 1) + 2 = t + 1 := by linarith
-          convert gprop using 1 <;> simp [hsub, hsub2])
-        (by
-          have hsub : (t - 1) + 1 = t := Nat.sub_add_cancel ht_pos
-          have hsub2 : (t - 1) + 2 = t + 1 := by linarith
-          convert gsp using 1 <;> simp [hsub, hsub2])
-    exact ⟨g', g'wf, g'eff, g'prop, g'sp⟩
+    cases t with
+    | zero =>
+      omega
+    | succ t =>
+      rcases hRt with ⟨g, gwf, geff, gprop, gsp⟩
+      have h2 : 3 ≤ t := by omega
+      obtain ⟨g', g'wf, g'eff, g'prop, g'sp⟩ :=
+        KluivingDeVriesVrijbergenBoixelEndriss.InductionK.induction_k (k := t) h2
+          g gwf geff gprop gsp
+      simpa using (⟨g', g'wf, g'eff, g'prop, g'sp⟩ : R t)
 
   let d₂ := k - 3
   have R3 : R 3 := by

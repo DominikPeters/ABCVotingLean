@@ -190,18 +190,16 @@ lemma P₇_₅_plentiful : (mkInstance P₇_₅ P₇_₅_proper).plentiful := by
 lemma d_exclusive_singleton_P₁_₅ :
     SingletonApprovers.is_exclusive_singleton (mkInstance P₁_₅ P₁_₅_proper) (3 : C) := by
   constructor
-  · use (2 : V)
-    simp only [ABCInstance.singleton_party, mem_filter, mkInstance, allVoters, mem_univ, true_and]
-    rfl
+  · refine ⟨(2 : V), by simp [ABCInstance.singleton_party, mkInstance, P₁_₅, ballot_d]⟩
   · ext v
     simp only [ABCInstance.supporters, ABCInstance.singleton_party, mem_filter,
-               mkInstance, allVoters, mem_univ, true_and]
+               mkInstance]
     constructor
     · intro hd_in
       fin_cases v <;> simp_all [P₁_₅, ballot_ab, ballot_bc, ballot_d]
-    · intro heq
-      rw [heq]
-      decide
+    · rintro ⟨hv, hv_eq⟩
+      refine ⟨hv, ?_⟩
+      simpa [hv_eq]
 
 lemma singleton_party_size_d_P₁_₅ :
     (mkInstance P₁_₅ P₁_₅_proper).singleton_party_size (3 : C) = 1 := rfl

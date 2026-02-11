@@ -1,4 +1,5 @@
 import Mathlib.Logic.Equiv.Nat
+import Mathlib.Algebra.Ring.Rat
 
 import ABCVoting.Characterizations.DongLederer.Vectors
 
@@ -74,22 +75,16 @@ lemma profileVectorRat_duplicateProfileNat (P : Profile ℕ C) :
             = profileVectorRat P A + profileVectorRat (duplicateProfileNat P n) A := hsumA
         _ = profileVectorRat P A + ((n + 1 : ℕ) : ℚ) * profileVectorRat P A := by
             simpa using congrArg (fun f => f A) hind
-        _ = profileVectorRat P A * (1 + ((n + 1 : ℕ) : ℚ)) := by
+        _ = (1 + ((n + 1 : ℕ) : ℚ)) * profileVectorRat P A := by
             calc
               profileVectorRat P A + ((n + 1 : ℕ) : ℚ) * profileVectorRat P A
-                  = profileVectorRat P A + profileVectorRat P A * ((n + 1 : ℕ) : ℚ) := by
-                      simp [mul_comm]
-              _ = profileVectorRat P A * 1 + profileVectorRat P A * ((n + 1 : ℕ) : ℚ) := by
-                      simpa [mul_one]
-              _ = profileVectorRat P A * (1 + ((n + 1 : ℕ) : ℚ)) := by
-                      simpa [mul_add] using
-                        (mul_add (profileVectorRat P A) (1 : ℚ) ((n + 1 : ℕ) : ℚ)).symm
-        _ = profileVectorRat P A * ((n + 2 : ℕ) : ℚ) := by
-            have hnat : (1 : ℚ) + ((n + 1 : ℕ) : ℚ) = ((n + 2 : ℕ) : ℚ) := by
-              simp [Nat.cast_add, Nat.cast_one]
-              ring
-            rw [hnat]
+                  = (1 : ℚ) * profileVectorRat P A + ((n + 1 : ℕ) : ℚ) * profileVectorRat P A := by
+                      simp
+              _ = (1 + ((n + 1 : ℕ) : ℚ)) * profileVectorRat P A := by
+                      rw [← add_mul]
         _ = ((n + 2 : ℕ) : ℚ) * profileVectorRat P A := by
-            simp [mul_comm]
+            have hnat : (1 : ℚ) + ((n + 1 : ℕ) : ℚ) = ((n + 2 : ℕ) : ℚ) := by
+              exact_mod_cast (show (1 + (n + 1) : ℕ) = n + 2 by omega)
+            exact congrArg (fun t : ℚ => t * profileVectorRat P A) hnat
 
 end DongLederer

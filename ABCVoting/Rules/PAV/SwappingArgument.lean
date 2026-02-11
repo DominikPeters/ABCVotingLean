@@ -4,7 +4,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 /--
 Score contribution from adding a candidate `c` to committee `W` for voter `i`.
@@ -154,7 +154,7 @@ lemma sum_removal_costs_le_voters (inst : ABCInstance V C k) (W : Finset C) :
 /--
 Pigeonhole step: in a committee of size `k+1`, some candidate has removal cost `< n/k`.
 -/
-lemma exists_small_removal_cost (inst : ABCInstance V C k) (W : Finset C)
+lemma exists_small_removal_cost [Nonempty V] (inst : ABCInstance V C k) (W : Finset C)
     (h_card : W.card = k + 1) :
     ∑ c ∈ W, inst.pav_removal_cost W c ≤ inst.voters.card →
     ∃ c ∈ W, inst.pav_removal_cost W c < (inst.voters.card : ℚ) / k := by
@@ -181,7 +181,7 @@ lemma exists_small_removal_cost (inst : ABCInstance V C k) (W : Finset C)
 If adding `c` increases the score by at least `n/k`, we can remove some candidate
 and obtain a better size-`k` committee.
 -/
-lemma improving_committee_from_gain (inst : ABCInstance V C k) (W : Finset C) (c : C)
+lemma improving_committee_from_gain [Nonempty V] (inst : ABCInstance V C k) (W : Finset C) (c : C)
     (hW_sub : W ⊆ inst.candidates) (hW_card : W.card = k)
     (hc_cand : c ∈ inst.candidates) (hc_not : c ∉ W)
     (h_gain : (inst.voters.card : ℚ) / k ≤ inst.pav_score (W ∪ {c}) - inst.pav_score W) :
@@ -199,14 +199,12 @@ lemma improving_committee_from_gain (inst : ABCInstance V C k) (W : Finset C) (c
       inst.pav_score (W' \ {c'}) := by
     have h_score_remove := pav_score_remove_candidate inst W' c' hc'_in
     linarith
-
   have h_better : inst.pav_score W < inst.pav_score (W' \ {c'}) := by
     calc inst.pav_score W
         = inst.pav_score W' - (inst.pav_score W' - inst.pav_score W) := by ring
       _ ≤ inst.pav_score W' - (inst.voters.card : ℚ) / k := by linarith
       _ < inst.pav_score W' - inst.pav_removal_cost W' c' := by linarith
       _ = inst.pav_score (W' \ {c'}) := h_score_eq
-
   have h_subset : W' \ {c'} ⊆ inst.candidates := by
     intro x hx
     rcases mem_sdiff.mp hx with ⟨hx_in, _⟩
@@ -214,7 +212,6 @@ lemma improving_committee_from_gain (inst : ABCInstance V C k) (W : Finset C) (c
     · exact hW_sub hxW
     · rcases mem_singleton.mp hx_singleton with rfl
       exact hc_cand
-
   have h_size : (W' \ {c'}).card = k := by
     classical
     have h_card : (W' \ {c'}).card = W'.card - 1 := by
@@ -226,7 +223,6 @@ lemma improving_committee_from_gain (inst : ABCInstance V C k) (W : Finset C) (c
       (W' \ {c'}).card = W'.card - 1 := h_card
       _ = (k + 1) - 1 := by simpa [hW'_card]
       _ = k := by omega
-
   exact ⟨W' \ {c'}, h_subset, h_size, h_better⟩
 
 end ABCInstance

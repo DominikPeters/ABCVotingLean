@@ -18,7 +18,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k k' : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k k' : ℕ}
 
 -- ============================================================================
 -- TRANSFERRING ROUNDS BETWEEN COMPATIBLE INSTANCES
@@ -241,8 +241,9 @@ lemma mem_approvedCandidates_iff (inst : ABCInstance V C k) (c : C) :
     simp [supporters, hv, hcv]
   · rintro ⟨_, hsup⟩
     rcases hsup with ⟨v, hv⟩
-    rcases (by simpa [supporters] using hv) with ⟨hvoters, hcv⟩
-    exact Finset.mem_biUnion.mpr ⟨v, hvoters, hcv⟩
+    have hcv : c ∈ inst.approves v := by
+      simpa [supporters] using hv
+    exact Finset.mem_biUnion.mpr ⟨v, by simp, hcv⟩
 
 /--
 If fewer candidates are selected than approved candidates exist,

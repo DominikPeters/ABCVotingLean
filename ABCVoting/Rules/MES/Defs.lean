@@ -5,7 +5,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- BASIC DEFINITIONS
@@ -53,7 +53,7 @@ The round satisfies:
 3. For affordable candidates, the ρ value solves the equation: ∑ min(ρ, budget_i) = price
 4. Budgets evolve correctly: supporters pay min(ρ, budget), others pay nothing
 -/
-structure MESRound (V C : Type*) [DecidableEq V] [DecidableEq C]
+structure MESRound (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     (inst : ABCInstance V C k) where
   -- Budgets at start and end of this round
   start_budgets : V → ℚ
@@ -121,7 +121,7 @@ The witness structure allows us to define what it means for a committee to be
 an MES outcome, and to prove properties about MES outcomes without implementing
 the algorithm itself.
 -/
-structure MESWitness (V C : Type*) [DecidableEq V] [DecidableEq C]
+structure MESWitness (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     (inst : ABCInstance V C k) where
   -- Number of rounds (= committee size)
   num_rounds : ℕ

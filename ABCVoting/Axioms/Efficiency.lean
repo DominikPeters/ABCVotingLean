@@ -4,7 +4,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- WEAK EFFICIENCY

@@ -6,7 +6,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- PAV (PROPORTIONAL APPROVAL VOTING) DEFINITIONS
@@ -70,16 +70,9 @@ lemma pav_score_inter_candidates (inst : ABCInstance V C k) (W : Finset C) :
 Helper lemma: PAV score depends only on voters and their approval ballots.
 -/
 lemma pav_score_extensional (inst inst' : ABCInstance V C k) (W : Finset C)
-    (hv : inst.voters = inst'.voters)
-    (ha : ∀ v ∈ inst.voters, inst.approves v = inst'.approves v) :
+    (ha : ∀ v : V, inst.approves v = inst'.approves v) :
     inst.pav_score W = inst'.pav_score W := by
-  unfold pav_score
-  rw [hv]
-  apply Finset.sum_congr rfl
-  intro v hv_mem
-  -- For v in voters, approves v is the same in both instances
-  have hv_mem' : v ∈ inst.voters := hv ▸ hv_mem
-  simp only [ha v hv_mem']
+  simp [pav_score, ha]
 
 /--
 PAV as an ABC voting rule.
@@ -91,22 +84,22 @@ noncomputable def PAV : ABCRule V C k where
   apply inst := inst.candidates.powersetCard k |>.filter (fun W =>
     ∀ W' ∈ inst.candidates.powersetCard k, inst.pav_score W' ≤ inst.pav_score W)
   extensional := by
-    intro inst inst' hv hc ha
+    intro inst inst' ha
     ext W
     simp only [mem_filter, mem_powersetCard]
     constructor
     · intro ⟨⟨hW_sub, hW_card⟩, hW_max⟩
-      refine ⟨⟨hc ▸ hW_sub, hW_card⟩, ?_⟩
+      refine ⟨⟨by simpa using hW_sub, hW_card⟩, ?_⟩
       intro W' ⟨hW'_sub, hW'_card⟩
-      rw [← pav_score_extensional inst inst' W' hv ha]
-      rw [← pav_score_extensional inst inst' W hv ha]
-      exact hW_max W' ⟨hc.symm ▸ hW'_sub, hW'_card⟩
+      rw [← pav_score_extensional inst inst' W' ha]
+      rw [← pav_score_extensional inst inst' W ha]
+      exact hW_max W' ⟨by simpa using hW'_sub, hW'_card⟩
     · intro ⟨⟨hW_sub, hW_card⟩, hW_max⟩
-      refine ⟨⟨hc.symm ▸ hW_sub, hW_card⟩, ?_⟩
+      refine ⟨⟨by simpa using hW_sub, hW_card⟩, ?_⟩
       intro W' ⟨hW'_sub, hW'_card⟩
-      rw [pav_score_extensional inst inst' W' hv ha]
-      rw [pav_score_extensional inst inst' W hv ha]
-      exact hW_max W' ⟨hc ▸ hW'_sub, hW'_card⟩
+      rw [pav_score_extensional inst inst' W' ha]
+      rw [pav_score_extensional inst inst' W ha]
+      exact hW_max W' ⟨by simpa using hW'_sub, hW'_card⟩
 
 /--
 A committee is in PAV's output if and only if it is a PAV winner.

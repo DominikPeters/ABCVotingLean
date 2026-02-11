@@ -106,11 +106,7 @@ lemma k_le_m : k ≤ candidates.card := by
 
 /-- The ABC instance for the counterexample. -/
 def inst : ABCInstance Voter Candidate k where
-  voters := voters
-  candidates := candidates
   approves := approves
-  approves_subset := approves_subset
-  voters_nonempty := voters_nonempty
   k_pos := k_pos
   k_le_m := k_le_m
 
@@ -235,8 +231,19 @@ lemma H_6 : H 6 = 49/20 := by
 
 /-- PAV score of W. -/
 lemma pav_score_W : inst.pav_score W = 79/10 := by
-  simp only [ABCInstance.pav_score, inst, voters]
-  rw [Fin.sum_univ_four]
+  simp only [ABCInstance.pav_score, voters]
+  have hsum :
+      (∑ x ∈ inst.voters, ABCInstance.harmonic #(W ∩ inst.approves x)) =
+        ABCInstance.harmonic #(W ∩ inst.approves 0) +
+          ABCInstance.harmonic #(W ∩ inst.approves 1) +
+          ABCInstance.harmonic #(W ∩ inst.approves 2) +
+          ABCInstance.harmonic #(W ∩ inst.approves 3) := by
+    simp [inst, voters, Fin.sum_univ_four]
+  rw [hsum]
+  change ABCInstance.harmonic #(W ∩ approves 0) +
+      ABCInstance.harmonic #(W ∩ approves 1) +
+      ABCInstance.harmonic #(W ∩ approves 2) +
+      ABCInstance.harmonic #(W ∩ approves 3) = 79 / 10
   -- Compute each intersection cardinality
   have h0 : (W ∩ approves 0).card = 2 := by decide
   have h1 : (W ∩ approves 1).card = 2 := by decide
@@ -664,8 +671,30 @@ theorem W_is_pav_winner : inst.is_pav_winner W := by
   refine ⟨W_subset_candidates, W_card, ?_⟩
   intro W' hW'_sub hW'_card
   -- Expand PAV scores
-  simp only [ABCInstance.pav_score, inst, voters]
-  rw [Fin.sum_univ_four, Fin.sum_univ_four]
+  simp only [ABCInstance.pav_score, voters]
+  have hsumW' :
+      (∑ x ∈ inst.voters, ABCInstance.harmonic #(W' ∩ inst.approves x)) =
+        ABCInstance.harmonic #(W' ∩ inst.approves 0) +
+          ABCInstance.harmonic #(W' ∩ inst.approves 1) +
+          ABCInstance.harmonic #(W' ∩ inst.approves 2) +
+          ABCInstance.harmonic #(W' ∩ inst.approves 3) := by
+    simp [inst, voters, Fin.sum_univ_four]
+  have hsumW :
+      (∑ x ∈ inst.voters, ABCInstance.harmonic #(W ∩ inst.approves x)) =
+        ABCInstance.harmonic #(W ∩ inst.approves 0) +
+          ABCInstance.harmonic #(W ∩ inst.approves 1) +
+          ABCInstance.harmonic #(W ∩ inst.approves 2) +
+          ABCInstance.harmonic #(W ∩ inst.approves 3) := by
+    simp [inst, voters, Fin.sum_univ_four]
+  rw [hsumW', hsumW]
+  change ABCInstance.harmonic #(W' ∩ approves 0) +
+      ABCInstance.harmonic #(W' ∩ approves 1) +
+      ABCInstance.harmonic #(W' ∩ approves 2) +
+      ABCInstance.harmonic #(W' ∩ approves 3) ≤
+    ABCInstance.harmonic #(W ∩ approves 0) +
+      ABCInstance.harmonic #(W ∩ approves 1) +
+      ABCInstance.harmonic #(W ∩ approves 2) +
+      ABCInstance.harmonic #(W ∩ approves 3)
   -- Use the D-intersection characterization for v₂ and v₃
   rw [utility_v2_eq_D_inter, utility_v3_eq_D_inter]
   -- Get the range of d = |W' ∩ D|
@@ -809,7 +838,7 @@ theorem W_is_pav_winner : inst.is_pav_winner W := by
           calc ABCInstance.harmonic u0 + ABCInstance.harmonic u1
               = ABCInstance.harmonic 2 + ABCInstance.harmonic u1 := by rw [hu0_eq]
             _ ≤ ABCInstance.harmonic 2 + ABCInstance.harmonic 3 := by
-                apply add_le_add_left (harmonic_mono' hu1_le)
+                linarith [harmonic_mono' hu1_le]
             _ = ABCInstance.harmonic 3 + ABCInstance.harmonic 2 := by ring
         · -- 3 ∉ W': u0 ≤ 3, u1 = 2
           have hu1_eq : u1 = 2 := by
@@ -833,7 +862,7 @@ theorem W_is_pav_winner : inst.is_pav_winner W := by
           calc ABCInstance.harmonic u0 + ABCInstance.harmonic u1
               = ABCInstance.harmonic u0 + ABCInstance.harmonic 2 := by rw [hu1_eq]
             _ ≤ ABCInstance.harmonic 3 + ABCInstance.harmonic 2 := by
-                apply add_le_add_right (harmonic_mono' hu0_le)
+                linarith [harmonic_mono' hu0_le]
       · -- Not both 0 and 1 in W'
         -- Then u0 ≤ 2 and u1 ≤ 2
         push_neg at h01
@@ -891,8 +920,7 @@ theorem W_is_pav_winner : inst.is_pav_winner W := by
             ≤ ABCInstance.harmonic 2 + ABCInstance.harmonic 2 := by
               apply add_le_add (harmonic_mono' hu0_le2) (harmonic_mono' hu1_le2)
           _ ≤ ABCInstance.harmonic 3 + ABCInstance.harmonic 2 := by
-              apply add_le_add_right
-              exact harmonic_mono' (by norm_num : (2 : ℕ) ≤ 3)
+              linarith [harmonic_mono' (by norm_num : (2 : ℕ) ≤ 3)]
     calc ABCInstance.harmonic u0 + ABCInstance.harmonic u1 +
             ABCInstance.harmonic 5 + ABCInstance.harmonic 5
         ≤ ABCInstance.harmonic 3 + ABCInstance.harmonic 2 +

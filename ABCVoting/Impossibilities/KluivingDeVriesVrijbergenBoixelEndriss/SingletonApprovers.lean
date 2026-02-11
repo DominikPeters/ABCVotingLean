@@ -7,7 +7,7 @@ open Finset BigOperators ABCInstance
 
 namespace KluivingDeVriesVrijbergenBoixelEndriss.SingletonApprovers
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- EXCLUSIVE SINGLETON CONDITION
@@ -51,23 +51,9 @@ All other non-{c} voters report C \ {c}; singleton {c} voters always keep {c}.
 -/
 def profile_with_switched (inst : ABCInstance V C k) (c : C) (S : Finset V) :
     ABCInstance V C k where
-  voters := inst.voters
-  candidates := inst.candidates
   approves := fun v =>
     if inst.approves v = {c} then {c}
     else if v ∈ S then inst.approves v else inst.candidates \ {c}
-  approves_subset := by
-    intro v hv
-    by_cases hsing : inst.approves v = {c}
-    · have hc' : c ∈ inst.candidates := by
-        have hsub : {c} ⊆ inst.candidates := by
-          simpa [hsing] using inst.approves_subset v hv
-        exact Finset.singleton_subset_iff.mp hsub
-      simp [hsing, Finset.singleton_subset_iff, hc']
-    · by_cases hS : v ∈ S
-      · simp [hsing, hS, inst.approves_subset v hv]
-      · simp [hsing, hS, Finset.sdiff_subset]
-  voters_nonempty := inst.voters_nonempty
   k_pos := inst.k_pos
   k_le_m := inst.k_le_m
 
@@ -150,7 +136,11 @@ lemma inter_complement_card_of_mem (inst : ABCInstance V C k) (c : C) (W : Finse
           exact hxne this
       exact Finset.mem_inter.mpr ⟨hxW, hxC⟩
   have hcard : (W.erase c).card = W.card - 1 := Finset.card_erase_of_mem hcW
-  simp [h_inter, hcard, hW_card]
+  change (W ∩ (inst.candidates \ {c})).card = k - 1
+  calc
+    (W ∩ (inst.candidates \ {c})).card = (W.erase c).card := by rw [h_inter]
+    _ = W.card - 1 := hcard
+    _ = k - 1 := by simpa [hW_card]
 
 lemma inter_complement_card_of_not_mem (inst : ABCInstance V C k) (c : C) (W : Finset C)
     (hW_sub : W ⊆ inst.candidates) (hW_card : W.card = k) (hcW : c ∉ W) :
@@ -166,7 +156,10 @@ lemma inter_complement_card_of_not_mem (inst : ABCInstance V C k) (c : C) (W : F
       exact hcW (by simpa [this] using hx)
   have h_inter : W ∩ (inst.candidates \ {c}) = W := by
     exact Finset.inter_eq_left.mpr hW_sub'
-  simp [h_inter, hW_card]
+  change (W ∩ (inst.candidates \ {c})).card = k
+  calc
+    (W ∩ (inst.candidates \ {c})).card = W.card := by rw [h_inter]
+    _ = k := hW_card
 
 -- ============================================================================
 -- MAIN LEMMA (Kluiving et al.)
@@ -244,12 +237,20 @@ theorem singleton_approvers_elected
             inter_complement_card_of_mem inst c W0 hW0_sub hW0_card hW0_c
           have hW1_card' :=
             inter_complement_card_of_mem inst c W1 hW1_sub hW1_card hW1_c
-          simp [committee_prefeq, hAi, hW1_card', hW0_card']
+          have hW0_card_univ : #(W0 ∩ (univ \ {c})) = k - 1 := by
+            simpa [ABCInstance.candidates] using hW0_card'
+          have hW1_card_univ : #(W1 ∩ (univ \ {c})) = k - 1 := by
+            simpa [ABCInstance.candidates] using hW1_card'
+          simp [committee_prefeq, hAi, hW1_card_univ, hW0_card_univ]
         · have hW0_card' :=
             inter_complement_card_of_mem inst c W0 hW0_sub hW0_card hW0_c
           have hW1_card' :=
             inter_complement_card_of_not_mem inst c W1 hW1_sub hW1_card hW1_c
-          simp [committee_prefeq, hAi, hW1_card', hW0_card']
+          have hW0_card_univ : #(W0 ∩ (univ \ {c})) = k - 1 := by
+            simpa [ABCInstance.candidates] using hW0_card'
+          have hW1_card_univ : #(W1 ∩ (univ \ {c})) = k := by
+            simpa [ABCInstance.candidates] using hW1_card'
+          simp [committee_prefeq, hAi, hW1_card_univ, hW0_card_univ]
 
       have h_not_prefeq : ¬cautious_prefeq (instS.approves i) (f instS) (f instS') := by
         -- Pick any committee from f instS (nonempty by well-formedness).
@@ -266,10 +267,14 @@ theorem singleton_approvers_elected
           inter_complement_card_of_mem inst c W0 hW0_sub hW0_card hW0_c
         have hW_card' :=
           inter_complement_card_of_not_mem inst c W hW_sub hW_card hcW
+        have hW0_card_univ : #(W0 ∩ (univ \ {c})) = k - 1 := by
+          simpa [ABCInstance.candidates] using hW0_card'
+        have hW_card_univ : #(W ∩ (univ \ {c})) = k := by
+          simpa [ABCInstance.candidates] using hW_card'
         intro hpref
         have hcomp := hpref W0 hW0 W hW
         have : k ≤ k - 1 := by
-          simpa [committee_prefeq, hAi, hW0_card', hW_card'] using hcomp
+          simpa [committee_prefeq, hAi, hW0_card_univ, hW_card_univ] using hcomp
         have hk : 1 ≤ k := Nat.succ_le_iff.mpr inst.k_pos
         have hlt : k - 1 < k := by
           simpa using (Nat.sub_lt_of_pos_le (a := 1) (b := k) (by decide) hk)
@@ -289,8 +294,13 @@ theorem singleton_approvers_elected
         inst.approves v := by
     intro v hv
     exact profile_with_switched_all inst c v hv
+  have h_approves_eq_all : ∀ v : V,
+      (profile_with_switched inst c (non_singleton_voters inst c)).approves v =
+        inst.approves v := by
+    intro v
+    exact h_approves_eq v (by simp)
   have h_ext : f (profile_with_switched inst c (non_singleton_voters inst c)) = f inst :=
-    f.extensional _ _ rfl rfl h_approves_eq
+    f.extensional _ _ h_approves_eq_all
   intro W hW
   have hW' : W ∈ f (profile_with_switched inst c (non_singleton_voters inst c)) := by
     simpa [h_ext] using hW

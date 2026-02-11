@@ -6,7 +6,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- IMPLICATIONS BETWEEN AXIOMS
@@ -22,13 +22,13 @@ Suppose W satisfies EJR+ and S is ℓ-cohesive.
 - Otherwise, some common approval c is not in W. Since S is ℓ-large and all voters
   in S approve c, EJR+ applies and gives us a voter with ≥ ℓ approved candidates.
 -/
-theorem ejr_plus_implies_ejr (inst : ABCInstance V C k) (W : Finset C) :
+theorem ejr_plus_implies_ejr [Nonempty V] (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_ejr_plus W → inst.is_ejr W := by
   intro h_ejr_plus S l h_S_subset hl_pos ⟨h_large, h_common⟩
   -- Either all common approvals are in W, or some is missing
   by_cases h_sub : inst.common_approvals S ⊆ W
   -- Case 1: All common approvals in W → any voter in S has ≥ l in W
-  · obtain ⟨i, hi⟩ := l_large_nonempty inst S l hl_pos h_large
+  · obtain ⟨i, hi⟩ := l_large_nonempty inst S l hl_pos Fintype.card_pos h_large
     refine ⟨i, hi, h_common.trans (Finset.card_le_card ?_)⟩
     exact fun c hc => Finset.mem_inter.mpr
       ⟨h_sub hc, (mem_common_approvals_iff inst S c).mp hc |>.2 i hi⟩
@@ -66,12 +66,12 @@ theorem ejr_implies_pjr (inst : ABCInstance V C k) (W : Finset C) :
 /--
 PJR+ implies PJR: Same structure as EJR+ implies EJR.
 -/
-theorem pjr_plus_implies_pjr (inst : ABCInstance V C k) (W : Finset C) :
+theorem pjr_plus_implies_pjr [Nonempty V] (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_pjr_plus W → inst.is_pjr W := by
   intro h_pjr_plus S l h_S_subset hl_pos ⟨h_large, h_common⟩
   by_cases h_sub : inst.common_approvals S ⊆ W
   -- Case 1: All common approvals in W → coalition coverage ≥ l
-  · obtain ⟨i, hi⟩ := l_large_nonempty inst S l hl_pos h_large
+  · obtain ⟨i, hi⟩ := l_large_nonempty inst S l hl_pos Fintype.card_pos h_large
     have h_common_subset_union : inst.common_approvals S ⊆ inst.union_approvals S := by
       intro c hc
       simp only [union_approvals, mem_biUnion]
@@ -488,8 +488,17 @@ theorem priceable_implies_pjr_plus (inst : ABCInstance V C k) (W : Finset C)
                   intro j hj
                   exact hvalid.2.2.1 j (Finset.mem_of_mem_erase hj)
               _ = b + ((inst.voters.card : ℝ) - 1) * b := by
-                  have hcard_pos : 1 ≤ inst.voters.card := Finset.card_pos.mpr inst.voters_nonempty
-                  simp [Finset.sum_const, Finset.card_erase_of_mem hi, Nat.cast_sub hcard_pos]
+                  have hcard_pos : 1 ≤ inst.voters.card := Finset.one_le_card.mpr ⟨i, hi⟩
+                  have hcast : (((inst.voters.card - 1 : ℕ) : ℝ)) = (inst.voters.card : ℝ) - (1 : ℝ) := by
+                    simpa using (Nat.cast_sub (R := ℝ) hcard_pos)
+                  calc
+                    b + ∑ j ∈ inst.voters.erase i, b
+                        = b + (((inst.voters.erase i).card : ℕ) : ℝ) * b := by
+                            simp [Finset.sum_const]
+                    _ = b + (((inst.voters.card - 1 : ℕ) : ℝ)) * b := by
+                            simp
+                    _ = b + ((inst.voters.card : ℝ) - (1 : ℝ)) * b := by
+                            rw [hcast]
               _ = inst.voters.card * b := by ring
           linarith [h_all_spend_b]
         linarith
@@ -531,13 +540,13 @@ theorem priceable_implies_pjr_plus (inst : ABCInstance V C k) (W : Finset C)
 /--
 Priceability implies PJR: immediate from priceability implies PJR+ and PJR+ implies PJR.
 -/
-theorem priceable_implies_pjr (inst : ABCInstance V C k) (W : Finset C)
+theorem priceable_implies_pjr [Nonempty V] (inst : ABCInstance V C k) (W : Finset C)
     (hW_card : W.card = k) (hW_sub : W ⊆ inst.candidates) :
     inst.is_priceable W → inst.is_pjr W := by
   intro h_priceable
   have h_pjr_plus : inst.is_pjr_plus W :=
     priceable_implies_pjr_plus inst W hW_card hW_sub h_priceable
-  exact pjr_plus_implies_pjr inst W h_pjr_plus
+  exact pjr_plus_implies_pjr (inst := inst) (W := W) h_pjr_plus
 
 -- ============================================================================
 -- LINDAHL AND WEAK PRICEABILITY RELATIONSHIPS
@@ -665,7 +674,17 @@ theorem priceable_implies_weakly_priceable (inst : ABCInstance V C k) (W : Finse
       _ = inst.voters.card * b := by simp [Finset.sum_const]
   -- Therefore 1/b ≤ n/k
   have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr inst.k_pos
-  have hn_pos : (0 : ℝ) < inst.voters.card := Nat.cast_pos.mpr (Finset.card_pos.mpr inst.voters_nonempty)
+  have hcard_pos : 0 < inst.voters.card := by
+    by_contra hcard
+    have hcard_eq : inst.voters.card = 0 := Nat.eq_zero_of_not_pos hcard
+    have hk_le_zero : (k : ℝ) ≤ 0 := by
+      have hcard_real_zero : (inst.voters.card : ℝ) = 0 := by
+        exact_mod_cast hcard_eq
+      calc
+        (k : ℝ) ≤ inst.voters.card * b := hk_le_nb
+        _ = 0 := by rw [hcard_real_zero, zero_mul]
+    linarith [hk_pos, hk_le_zero]
+  have hn_pos : (0 : ℝ) < inst.voters.card := Nat.cast_pos.mpr hcard_pos
   have h_inv_b_le : 1 / b ≤ inst.voters.card / k := by
     have hb_ne : b ≠ 0 := ne_of_gt hb_pos
     have hk_ne : (k : ℝ) ≠ 0 := ne_of_gt hk_pos
@@ -709,10 +728,10 @@ theorem priceable_implies_weakly_priceable (inst : ABCInstance V C k) (W : Finse
         have hcA' : c ∈ inst.approves i ∧ c ∈ inst.candidates := by
           simpa [mem_inter] using hcA
         simpa [hq_def, hcW, hcA, hcA'] using h_add_nonneg
-      · have hcA' : ¬ (c ∈ inst.approves i ∧ c ∈ inst.candidates) := by
-          intro h
-          exact hcA (by simpa [mem_inter] using h)
-        simp [hq_def, hcW, hcA']
+      · have hc_not_approve : c ∉ inst.approves i := by
+          intro hc
+          exact hcA (by simp [hc])
+        simp [hq_def, hcW, hc_not_approve]
   constructor
   -- (2) Total payment bounded by n/k
   · intro c hc
@@ -772,7 +791,7 @@ theorem priceable_implies_weakly_priceable (inst : ABCInstance V C k) (W : Finse
           _ ≤ inst.voters.card / k := by
             have hδ_nonneg' : 0 ≤ δ := hδ_nonneg
             have h_half_le : δ / 2 ≤ δ := by nlinarith
-            calc 1 / b + δ / 2 ≤ 1 / b + δ := add_le_add_left h_half_le _
+            calc 1 / b + δ / 2 ≤ 1 / b + δ := by nlinarith [h_half_le]
             _ = inst.voters.card / k := by rw [hδ_def]; ring
       · -- δ = 0 case: all voters spend exactly b, so unspent is 0
         have hδ_eq : δ = 0 := le_antisymm (le_of_not_gt hδ_pos) hδ_nonneg
@@ -792,9 +811,17 @@ theorem priceable_implies_weakly_priceable (inst : ABCInstance V C k) (W : Finse
                       apply Finset.sum_le_sum
                       intro j hj; exact hvalid.2.2.1 j (Finset.mem_of_mem_erase hj)
                 _ = b + ((inst.voters.card : ℝ) - 1) * b := by
-                      simp [Finset.sum_const, Finset.card_erase_of_mem hi, nsmul_eq_mul]
-                      have hcard : 1 ≤ inst.voters.card := Finset.card_pos.mpr inst.voters_nonempty
-                      simp [Nat.cast_sub hcard]
+                      have hcard_pos : 1 ≤ inst.voters.card := Finset.one_le_card.mpr ⟨i, hi⟩
+                      have hcast : (((inst.voters.card - 1 : ℕ) : ℝ)) = (inst.voters.card : ℝ) - (1 : ℝ) := by
+                        simpa using (Nat.cast_sub (R := ℝ) hcard_pos)
+                      calc
+                        b + ∑ j ∈ inst.voters.erase i, b
+                            = b + (((inst.voters.erase i).card : ℕ) : ℝ) * b := by
+                                simp [Finset.sum_const]
+                        _ = b + (((inst.voters.card - 1 : ℕ) : ℝ)) * b := by
+                                simp
+                        _ = b + ((inst.voters.card : ℝ) - (1 : ℝ)) * b := by
+                                rw [hcast]
                 _ = inst.voters.card * b := by ring
             have h_payment_le : (k : ℝ) ≤ ∑ j ∈ inst.voters, p.spending inst j := by
               calc (k : ℝ) = ∑ c' ∈ W, p.total_payment inst c' := by
@@ -945,7 +972,6 @@ theorem weakly_priceable_implies_sub_core (inst : ABCInstance V C k) (W : Finset
       _ = p i d + ∑ c ∈ inst.approves i ∩ W, p i c := by
           rw [sum_union h_disjoint, sum_singleton]
       _ > 1 := h_exhaust_i
-
   -- Sum over S is > |S|
   have h_sum_S_gt : ∑ i ∈ S, ∑ c ∈ T, p i c > S.card := by
     calc ∑ i ∈ S, ∑ c ∈ T, p i c
@@ -955,21 +981,17 @@ theorem weakly_priceable_implies_sub_core (inst : ABCInstance V C k) (W : Finset
           · obtain ⟨i, hi⟩ := h_S_nonempty
             exact ⟨i, hi, h_each_gt_one i hi⟩
       _ = S.card := by simp
-
   -- Total payment bound: Σ_{c∈T} total_payment(c) ≤ |T| · n/k
   have h_total_bound : ∑ c ∈ T, p.total_payment inst c ≤ T.card * (inst.voters.card / k) := by
     calc ∑ c ∈ T, p.total_payment inst c
         ≤ ∑ c ∈ T, (inst.voters.card / k : ℝ) :=
           Finset.sum_le_sum (fun c hc => h_bounded c (h_T_sub hc))
       _ = T.card * (inst.voters.card / k) := by simp [Finset.sum_const]
-
   have h_sum_comm : ∑ c ∈ T, p.total_payment inst c = ∑ i ∈ inst.voters, ∑ c ∈ T, p i c := by
     simp only [PriceSystem.total_payment]; exact Finset.sum_comm
-
   have h_sum_S_le : ∑ i ∈ S, ∑ c ∈ T, p i c ≤ ∑ i ∈ inst.voters, ∑ c ∈ T, p i c :=
     Finset.sum_le_sum_of_subset_of_nonneg h_S_sub
       (fun i hi _ => Finset.sum_nonneg (fun c _ => h_nonneg i hi c))
-
   -- Chain: |T| · n/k ≥ Σ total_payment = Σ_voters Σ_T ≥ Σ_S Σ_T > |S|
   have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr inst.k_pos
   have h_chain : (T.card : ℝ) * (inst.voters.card / k : ℝ) > (S.card : ℝ) := by
@@ -978,19 +1000,24 @@ theorem weakly_priceable_implies_sub_core (inst : ABCInstance V C k) (W : Finset
       _ = ∑ i ∈ inst.voters, ∑ c ∈ T, p i c := h_sum_comm
       _ ≥ ∑ i ∈ S, ∑ c ∈ T, p i c := h_sum_S_le
       _ > S.card := h_sum_S_gt
-
   -- This gives T.card * voters.card > S.card * k
   -- But h_size says T.card * voters.card ≤ S.card * k - Contradiction!
   have h_size' : (T.card : ℝ) * inst.voters.card ≤ (S.card : ℝ) * k := by
     exact_mod_cast h_size
   have h_contra : (T.card : ℝ) * inst.voters.card > (S.card : ℝ) * k := by
     have h_mul := mul_lt_mul_of_pos_right h_chain hk_pos
-    -- (T.card)*(voters/k)*k simplifies to (T.card)*voters
     have hk_ne : (k : ℝ) ≠ 0 := ne_of_gt hk_pos
-    have h_simpl : (T.card : ℝ) * (inst.voters.card / k : ℝ) * k = (T.card : ℝ) * inst.voters.card := by
+    have hdiv : (inst.voters.card / k : ℝ) * k = inst.voters.card := by
       field_simp [hk_ne]
-    simpa [h_simpl] using h_mul
-
+    have h_mul' : (S.card : ℝ) * k < (T.card : ℝ) * inst.voters.card := by
+      calc
+        (S.card : ℝ) * k < (T.card : ℝ) * (inst.voters.card / k : ℝ) * k := h_mul
+        _ = (T.card : ℝ) * inst.voters.card := by
+            calc
+              (T.card : ℝ) * (inst.voters.card / k : ℝ) * k
+                  = (T.card : ℝ) * ((inst.voters.card / k : ℝ) * k) := by ring
+              _ = (T.card : ℝ) * inst.voters.card := by rw [hdiv]
+    exact h_mul'
   linarith [h_contra, h_size']
 
 end ABCInstance

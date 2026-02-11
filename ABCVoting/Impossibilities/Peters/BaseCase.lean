@@ -50,11 +50,9 @@ lemma W_P₁_eq_W_P₁' (f : ABCRule V C k) (hres : f.IsResolute) :
           (mkInstance Peters.BaseCaseACD.P₁ Peters.BaseCaseACD.P₁_proper) hres =
         f.resolute_committee
           (mkInstance Peters.BaseCaseBCD.P₁ Peters.BaseCaseBCD.P₁_proper) hres := by
-    refine f.resolute_ballot_ext (hres := hres) (inst := _ ) (inst' := _) ?_ ?_ ?_
-    · rfl
-    · rfl
-    · intro v _
-      fin_cases v <;> rfl
+    refine f.resolute_ballot_ext (hres := hres) (inst := _) (inst' := _) ?_
+    intro v
+    fin_cases v <;> rfl
   simpa [W] using this
 
 theorem base_case_impossible

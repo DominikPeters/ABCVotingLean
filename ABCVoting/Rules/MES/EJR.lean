@@ -5,7 +5,8 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
+    [Nonempty V] {k : ℕ}
 
 -- ============================================================================
 -- LEMMAS ABOUT BUDGET EVOLUTION
@@ -566,7 +567,7 @@ theorem mes_satisfies_ejr (inst : ABCInstance V C k) (W : Finset C)
   -- Key: |S| ≥ ℓ * n / k, and common_approvals S has ≥ ℓ candidates
   obtain ⟨hS_large, hS_common⟩ := hS_cohesive
   -- S is nonempty (since it's ℓ-large with ℓ ≥ 1)
-  have hS_ne : S.Nonempty := l_large_nonempty inst S ℓ hℓ_pos hS_large
+  have hS_ne : S.Nonempty := l_large_nonempty inst S ℓ hℓ_pos Fintype.card_pos hS_large
   -- Get a commonly-approved candidate not in W
   -- (If all common approvals are in W, then any voter in S has ≥ ℓ reps, contradiction)
   have hcommon_ne : (inst.common_approvals S).Nonempty :=

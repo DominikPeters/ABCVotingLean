@@ -5,7 +5,8 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
+    [Nonempty V] {k : ℕ}
 
 -- ============================================================================
 -- PARAMETRIZED WITNESS (STARTING FROM AN ARBITRARY STATE)
@@ -17,7 +18,7 @@ A witness for a GCR execution starting from a given committee and active set.
 This mirrors `GCRWitness` but replaces the fixed initial state (∅, voters)
 with explicit parameters `W0` and `active0`.
 -/
-structure GCRWitnessFrom (V C : Type*) [DecidableEq V] [DecidableEq C]
+structure GCRWitnessFrom (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     {k : ℕ} (inst : ABCInstance V C k) (W0 : Finset C) (active0 : Finset V) where
   num_steps : ℕ
   steps : Fin num_steps → GCRStep V C inst

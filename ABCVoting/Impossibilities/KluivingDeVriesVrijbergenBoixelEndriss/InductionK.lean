@@ -65,28 +65,22 @@ lemma extend_instance_is_variant (k : ℕ)
     (inst inst' : ABCInstance (Fin k) (Fin (k + 1)) k) (i : Fin k)
     (hvar : inst.is_i_variant inst' i) :
     (extend_instance k inst).is_i_variant (extend_instance k inst') (embed_voter k i) := by
-  rcases hvar with ⟨hv, hc, ha⟩
+  rcases hvar with ⟨_hv, _hc, ha⟩
   refine ⟨?_, ?_, ?_⟩
-  · simp [extend_instance, hv]
-  · simp [extend_instance, hc]
-  · intro v hvv hne
-    rcases Finset.mem_union.1 hvv with hvv | hvv
-    · rcases Finset.mem_map.1 hvv with ⟨v0, hv0, rfl⟩
+  · simp [ABCInstance.voters]
+  · simp [ABCInstance.candidates]
+  · intro v _hvv hne
+    by_cases hlt : v.val < k
+    · let v0 : Fin k := ⟨v.val, hlt⟩
       have hne0 : v0 ≠ i := by
         intro hEq
         apply hne
-        subst hEq
-        rfl
-      have ha0 : inst.approves v0 = inst'.approves v0 := ha v0 hv0 hne0
-      have hlt : (embed_voter k v0).val < k := by
-        simpa [embed_voter] using v0.isLt
-      have hvEq : (⟨(embed_voter k v0).val, hlt⟩ : Fin k) = v0 := by
+        have hv_val : v.val = i.val := by simpa [v0] using congrArg Fin.val hEq
         apply Fin.ext
-        simp [embed_voter]
-      simp [extend_instance, hlt, ha0, hvEq]
-    · have hvd : v = dummy_voter k := by simpa using hvv
-      subst hvd
-      simp [extend_instance, dummy_voter]
+        simpa [embed_voter] using hv_val
+      have ha0 : inst.approves v0 = inst'.approves v0 := ha v0 (by simp) hne0
+      simp [extend_instance, hlt, v0, ha0]
+    · simp [extend_instance, hlt]
 
 -- ============================================================================
 -- PREFERENCE TRANSLATION THROUGH PROJECT COMMITTEE
@@ -168,41 +162,33 @@ lemma dominates_extend_instance (k : ℕ) (inst : ABCInstance (Fin k) (Fin (k + 
     (extend_instance k inst).dominates (embed_candidate k a) (embed_candidate k b) := by
   classical
   refine ⟨?_, ?_⟩
-  · intro v hv hbv
-    rcases Finset.mem_union.1 hv with hv | hv
-    · rcases Finset.mem_map.1 hv with ⟨v0, hv0, rfl⟩
-      have hlt : (embed_voter k v0).val < k := by
-        simpa [embed_voter] using v0.isLt
-      have hvEq : (⟨(embed_voter k v0).val, hlt⟩ : Fin k) = v0 := by
-        apply Fin.ext
-        simp [embed_voter]
+  · intro v _hv hbv
+    by_cases hlt : v.val < k
+    · let v0 : Fin k := ⟨v.val, hlt⟩
       have hbv' : b ∈ inst.approves v0 := by
-        have hbv' :
+        have hbv'' :
             embed_candidate k b ∈ (inst.approves v0).map
               ⟨embed_candidate k, embed_candidate_injective k⟩ := by
-          simpa [extend_instance, hlt, hvEq] using hbv
-        rcases Finset.mem_map.1 hbv' with ⟨b0, hb0, hbEq⟩
+          simpa [extend_instance, hlt, v0] using hbv
+        rcases Finset.mem_map.1 hbv'' with ⟨b0, hb0, hbEq⟩
         have hb0' : b0 = b := by
           apply embed_candidate_injective k
           simpa using hbEq
         simpa [hb0'] using hb0
-      have hav' : a ∈ inst.approves v0 := hdom.1 v0 hv0 hbv'
+      have hav' : a ∈ inst.approves v0 := hdom.1 v0 (by simp) hbv'
       have hav'' : embed_candidate k a ∈ (inst.approves v0).map
           ⟨embed_candidate k, embed_candidate_injective k⟩ :=
         Finset.mem_map.2 ⟨a, hav', rfl⟩
-      simpa [extend_instance, hlt, hvEq] using hav''
-    · have hvd : v = dummy_voter k := by simpa using hv
-      subst hvd
-      have hlt : ¬(dummy_voter k).val < k := by simp [dummy_voter]
-      have hbv' : embed_candidate k b ∈ ({dummy_candidate k} : Finset (Fin (k + 2))) := by
-        simpa [extend_instance, hlt, dummy_voter] using hbv
+      simpa [extend_instance, hlt, v0] using hav''
+    · have hbv' : embed_candidate k b ∈ ({dummy_candidate k} : Finset (Fin (k + 2))) := by
+        simpa [extend_instance, hlt] using hbv
       have hbEq : embed_candidate k b = dummy_candidate k := by
         simpa using (Finset.mem_singleton.1 hbv')
       exact (dummy_not_embedded k b hbEq).elim
   · rcases hdom.2 with ⟨v, hv, hav, hbv⟩
     let v' : Fin (k + 1) := embed_voter k v
     have hv' : v' ∈ (extend_instance k inst).voters :=
-      Finset.mem_union_left _ (Finset.mem_map.2 ⟨v, hv, rfl⟩)
+      by simp [ABCInstance.voters, v']
     have hlt : v'.val < k := by simpa [v', embed_voter] using v.isLt
     have hvEq : (⟨v'.val, hlt⟩ : Fin k) = v := by
       apply Fin.ext
@@ -235,25 +221,16 @@ noncomputable def induced_rule (k : ℕ)
   apply inst :=
     (f (extend_instance k inst)).image (project_committee k)
   extensional := by
-    intro inst inst' hv hc ha
+    intro inst inst' ha
     classical
     have h_ext : f (extend_instance k inst) = f (extend_instance k inst') := by
       apply f.extensional
-      · simp [extend_instance, hv]
-      · simp [extend_instance, hc]
-      · intro v hvv
-        rcases Finset.mem_union.1 hvv with hvv | hvv
-        · rcases Finset.mem_map.1 hvv with ⟨v0, hv0, rfl⟩
-          have hlt : (embed_voter k v0).val < k := by
-            simpa [embed_voter] using v0.isLt
-          have hvEq : (⟨(embed_voter k v0).val, hlt⟩ : Fin k) = v0 := by
-            apply Fin.ext
-            simp [embed_voter]
-          have ha0 : inst.approves v0 = inst'.approves v0 := ha v0 hv0
-          simp [extend_instance, hlt, ha0, hvEq]
-        · have hvd : v = dummy_voter k := by simpa using hvv
-          subst hvd
-          simp [extend_instance, dummy_voter]
+      intro v
+      by_cases hlt : v.val < k
+      · let v0 : Fin k := ⟨v.val, hlt⟩
+        have ha0 : inst.approves v0 = inst'.approves v0 := ha v0
+        simp [extend_instance, hlt, v0, ha0]
+      · simp [extend_instance, hlt]
     simp [h_ext]
 
 lemma induced_rule_wellFormed (k : ℕ)
@@ -299,16 +276,8 @@ lemma induced_rule_wellFormed (k : ℕ)
         simpa [hmap_eq] using hcard_erase
       linarith
     have hsub_W : project_committee k W0 ⊆ inst.candidates := by
-      intro c hc
-      have hc_map : embed_candidate k c ∈ W0 :=
-        (mem_project_committee_iff (k := k) (W := W0) (c := c)).1 hc
-      have hc_in : embed_candidate k c ∈ (extend_instance k inst).candidates := hW0_sub hc_map
-      rcases Finset.mem_union.1 hc_in with hmap | hdummy'
-      · rcases Finset.mem_map.1 hmap with ⟨c0, hc0, hEq⟩
-        have hEq' : c0 = c := embed_candidate_injective k (by simpa using hEq)
-        subst hEq'
-        exact hc0
-      · cases (dummy_not_embedded k c) (by simpa using hdummy')
+      intro c _hc
+      simp [ABCInstance.candidates]
     exact ⟨hcard_W, hsub_W⟩
 
 -- ============================================================================
@@ -339,15 +308,9 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
     have hbW0 : embed_candidate k b ∈ W0 :=
       (mem_project_committee_iff (k := k) (W := W0) (c := b)).1 hbW
     have ha_ext : embed_candidate k a ∈ (extend_instance k inst).candidates := by
-      have : embed_candidate k a ∈ inst.candidates.map
-          ⟨embed_candidate k, embed_candidate_injective k⟩ :=
-        Finset.mem_map.2 ⟨a, ha, rfl⟩
-      exact Finset.mem_union_left _ this
+      simp [ABCInstance.candidates]
     have hb_ext : embed_candidate k b ∈ (extend_instance k inst).candidates := by
-      have : embed_candidate k b ∈ inst.candidates.map
-          ⟨embed_candidate k, embed_candidate_injective k⟩ :=
-        Finset.mem_map.2 ⟨b, hb, rfl⟩
-      exact Finset.mem_union_left _ this
+      simp [ABCInstance.candidates]
     have hdom_ext :
         (extend_instance k inst).dominates (embed_candidate k a) (embed_candidate k b) :=
       dominates_extend_instance (k := k) (inst := inst) (a := a) (b := b) hdom
@@ -364,107 +327,72 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
     have hpl_ext : (extend_instance k inst).is_party_list := by
       classical
       let embC : Fin (k + 1) ↪ Fin (k + 2) := ⟨embed_candidate k, embed_candidate_injective k⟩
-      intro v₁ hv₁ v₂ hv₂
-      rcases Finset.mem_union.1 hv₁ with hv₁ | hv₁ <;>
-      rcases Finset.mem_union.1 hv₂ with hv₂ | hv₂
-      · rcases Finset.mem_map.1 hv₁ with ⟨a1, ha1, rfl⟩
-        rcases Finset.mem_map.1 hv₂ with ⟨a2, ha2, rfl⟩
-        have hlt1 : (embed_voter k a1).val < k := by simpa [embed_voter] using a1.isLt
-        have hlt2 : (embed_voter k a2).val < k := by simpa [embed_voter] using a2.isLt
-        have hvEq1 : (⟨(embed_voter k a1).val, hlt1⟩ : Fin k) = a1 := by
-          apply Fin.ext
-          simp [embed_voter]
-        have hvEq2 : (⟨(embed_voter k a2).val, hlt2⟩ : Fin k) = a2 := by
-          apply Fin.ext
-          simp [embed_voter]
-        have happ1 :
-            (extend_instance k inst).approves (embed_voter k a1) =
-              (inst.approves a1).map embC := by
-          simpa [extend_instance, hlt1, hvEq1, embC]
-        have happ2 :
-            (extend_instance k inst).approves (embed_voter k a2) =
-              (inst.approves a2).map embC := by
-          simpa [extend_instance, hlt2, hvEq2, embC]
-        rcases hpl a1 ha1 a2 ha2 with ha | ha
-        · left
-          simpa [happ1, happ2, ha]
+      intro v₁ _ v₂ _
+      by_cases hlt₁ : v₁.val < k
+      · by_cases hlt₂ : v₂.val < k
+        · let a1 : Fin k := ⟨v₁.val, hlt₁⟩
+          let a2 : Fin k := ⟨v₂.val, hlt₂⟩
+          have happ1 :
+              (extend_instance k inst).approves v₁ = (inst.approves a1).map embC := by
+            simpa [extend_instance, hlt₁, a1, embC]
+          have happ2 :
+              (extend_instance k inst).approves v₂ = (inst.approves a2).map embC := by
+            simpa [extend_instance, hlt₂, a2, embC]
+          rcases hpl a1 (by simp) a2 (by simp) with ha | ha
+          · left
+            simpa [happ1, happ2, ha]
+          · right
+            have hdisj_map : Disjoint ((inst.approves a1).map embC) ((inst.approves a2).map embC) :=
+              (Finset.disjoint_map (s := inst.approves a1) (t := inst.approves a2) embC).2 ha
+            simpa [happ1, happ2] using hdisj_map
         · right
-          have : Disjoint ((inst.approves a1).map embC) ((inst.approves a2).map embC) :=
-            (Finset.disjoint_map (s := inst.approves a1) (t := inst.approves a2) embC).2 ha
-          simpa [happ1, happ2] using this
-      · -- v₁ embedded, v₂ dummy
-        right
-        rcases Finset.mem_map.1 hv₁ with ⟨a1, _, rfl⟩
-        have hlt1 : (embed_voter k a1).val < k := by simpa [embed_voter] using a1.isLt
-        have hvEq1 : (⟨(embed_voter k a1).val, hlt1⟩ : Fin k) = a1 := by
-          apply Fin.ext
-          simp [embed_voter]
-        have happ1 :
-            (extend_instance k inst).approves (embed_voter k a1) =
-              (inst.approves a1).map embC := by
-          simpa [extend_instance, hlt1, hvEq1, embC]
-        have hvd2 : v₂ = dummy_voter k := by simpa using hv₂
-        subst hvd2
-        have happD :
-            (extend_instance k inst).approves (dummy_voter k) = {dummy_candidate k} := by
-          simp [extend_instance, dummy_voter]
-        have hdummy :
-            dummy_candidate k ∉ (inst.approves a1).map embC := by
-          intro hx
-          rcases Finset.mem_map.1 hx with ⟨c0, _, hEq⟩
-          exact dummy_not_embedded k c0 (by simpa using hEq)
-        simpa [happ1, happD] using (Finset.disjoint_singleton_left.2 hdummy)
-      · -- v₁ dummy, v₂ embedded
-        right
-        rcases Finset.mem_map.1 hv₂ with ⟨a2, _, rfl⟩
-        have hlt2 : (embed_voter k a2).val < k := by simpa [embed_voter] using a2.isLt
-        have hvEq2 : (⟨(embed_voter k a2).val, hlt2⟩ : Fin k) = a2 := by
-          apply Fin.ext
-          simp [embed_voter]
-        have happ2 :
-            (extend_instance k inst).approves (embed_voter k a2) =
-              (inst.approves a2).map embC := by
-          simpa [extend_instance, hlt2, hvEq2, embC]
-        have hvd1 : v₁ = dummy_voter k := by simpa using hv₁
-        subst hvd1
-        have happD :
-            (extend_instance k inst).approves (dummy_voter k) = {dummy_candidate k} := by
-          simp [extend_instance, dummy_voter]
-        have hdummy :
-            dummy_candidate k ∉ (inst.approves a2).map embC := by
-          intro hx
-          rcases Finset.mem_map.1 hx with ⟨c0, _, hEq⟩
-          exact dummy_not_embedded k c0 (by simpa using hEq)
-        simpa [happ2, happD] using (Finset.disjoint_singleton_left.2 hdummy)
-      · -- both dummy
-        left
-        have hvd1 : v₁ = dummy_voter k := by simpa using hv₁
-        have hvd2 : v₂ = dummy_voter k := by simpa using hv₂
-        subst hvd1
-        subst hvd2
-        have happD :
-            (extend_instance k inst).approves (dummy_voter k) = {dummy_candidate k} := by
-          simp [extend_instance, dummy_voter]
-        simpa [happD]
+          let a1 : Fin k := ⟨v₁.val, hlt₁⟩
+          have happ1 :
+              (extend_instance k inst).approves v₁ = (inst.approves a1).map embC := by
+            simpa [extend_instance, hlt₁, a1, embC]
+          have happD :
+              (extend_instance k inst).approves v₂ = {dummy_candidate k} := by
+            simp [extend_instance, hlt₂]
+          have hdummy : dummy_candidate k ∉ (inst.approves a1).map embC := by
+            intro hx
+            rcases Finset.mem_map.1 hx with ⟨c0, _, hEq⟩
+            exact dummy_not_embedded k c0 (by simpa using hEq)
+          simpa [happ1, happD] using (Finset.disjoint_singleton_right.2 hdummy)
+      · by_cases hlt₂ : v₂.val < k
+        · right
+          let a2 : Fin k := ⟨v₂.val, hlt₂⟩
+          have happ2 :
+              (extend_instance k inst).approves v₂ = (inst.approves a2).map embC := by
+            simpa [extend_instance, hlt₂, a2, embC]
+          have happD :
+              (extend_instance k inst).approves v₁ = {dummy_candidate k} := by
+            simp [extend_instance, hlt₁]
+          have hdummy : dummy_candidate k ∉ (inst.approves a2).map embC := by
+            intro hx
+            rcases Finset.mem_map.1 hx with ⟨c0, _, hEq⟩
+            exact dummy_not_embedded k c0 (by simpa using hEq)
+          simpa [happ2, happD] using (Finset.disjoint_singleton_left.2 hdummy)
+        · left
+          simp [extend_instance, hlt₁, hlt₂]
     -- candidate lifts to extended candidates
     have hcand_ext :
         embed_candidate k cand ∈ (extend_instance k inst).candidates := by
-      have : embed_candidate k cand ∈ inst.candidates.map
-          ⟨embed_candidate k, embed_candidate_injective k⟩ :=
-        Finset.mem_map.2 ⟨cand, hcand, rfl⟩
-      exact Finset.mem_union_left _ this
+      simp [ABCInstance.candidates]
     -- quota lifts: if a*k ≥ n then a*(k+1) ≥ n+1 (since a>0)
     have hquota_ext :
         (extend_instance k inst).singleton_party_size (embed_candidate k cand) * (k + 1) ≥
           (extend_instance k inst).voters.card := by
-      have hmul_pos : 0 < inst.singleton_party_size cand * k := by
-        have hpos : 0 < inst.voters.card := Finset.card_pos.mpr inst.voters_nonempty
-        exact lt_of_lt_of_le hpos hquota
-      have hsize_pos : 0 < inst.singleton_party_size cand := by
-        have hmul_pos' : 0 < k * inst.singleton_party_size cand := by
-          simpa [Nat.mul_comm] using hmul_pos
-        exact Nat.pos_of_mul_pos_left hmul_pos'
-      have ha_pos : 1 ≤ inst.singleton_party_size cand := Nat.succ_le_iff.2 hsize_pos
+      have ha_pos : 1 ≤ inst.singleton_party_size cand := by
+        have hk_pos : 0 < k := lt_of_lt_of_le (by decide : 0 < 3) _hk
+        have hnpos : 0 < inst.voters.card := by
+          simpa [ABCInstance.voters] using hk_pos
+        have hnonzero : inst.singleton_party_size cand ≠ 0 := by
+          intro h0
+          have : inst.voters.card = 0 := by
+            apply Nat.eq_zero_of_le_zero
+            simpa [h0] using hquota
+          exact (Nat.ne_of_gt hnpos) this
+        exact Nat.succ_le_iff.2 (Nat.pos_of_ne_zero hnonzero)
       -- extend singleton parties: size does not decrease
       let embV : Fin k ↪ Fin (k + 1) := ⟨embed_voter k, embed_voter_injective k⟩
       have hsub :
@@ -473,7 +401,7 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
         intro v hv
         rcases Finset.mem_map.1 hv with ⟨v0, hv0, rfl⟩
         have hvv : embed_voter k v0 ∈ (extend_instance k inst).voters :=
-          Finset.mem_union_left _ (Finset.mem_map.2 ⟨v0, (Finset.mem_filter.1 hv0).1, rfl⟩)
+          by simp [ABCInstance.voters]
         have hvapp0 : inst.approves v0 = {cand} := (Finset.mem_filter.1 hv0).2
         have hlt : (embed_voter k v0).val < k := by
           simpa [embed_voter] using v0.isLt
@@ -498,22 +426,7 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
         simpa [hmap_card] using hcard_sub
       have hvoters_card :
           (extend_instance k inst).voters.card = inst.voters.card + 1 := by
-        have hd : dummy_voter k ∉ inst.voters.map embV := by
-          intro hx
-          rcases Finset.mem_map.1 hx with ⟨v0, _, hEq⟩
-          have : (embed_voter k v0).val = k := by
-            simpa [dummy_voter] using congrArg Fin.val hEq
-          have : v0.val = k := by simpa [embed_voter] using this
-          exact (Nat.ne_of_lt v0.isLt) this
-        have hdisj : Disjoint (inst.voters.map embV) {dummy_voter k} :=
-          Finset.disjoint_singleton_right.2 hd
-        calc
-          (extend_instance k inst).voters.card
-              = (inst.voters.map embV ∪ {dummy_voter k}).card := by rfl
-          _ = (inst.voters.map embV).card + 1 := by
-              simpa [Finset.card_singleton] using Finset.card_union_of_disjoint hdisj
-          _ = inst.voters.card + 1 := by
-              simpa using congrArg (fun t => t + 1) (Finset.card_map (s := inst.voters) embV)
+        simp [ABCInstance.voters]
       have hsingle_le :
           inst.singleton_party_size cand ≤
             (extend_instance k inst).singleton_party_size (embed_candidate k cand) := by
@@ -573,7 +486,7 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
       extend_instance_is_variant (k := k) (inst := inst) (inst' := inst') i hvar
     have hi_ext :
         embed_voter k i ∈ (extend_instance k inst).voters :=
-      Finset.mem_union_left _ (Finset.mem_map.2 ⟨i, hi, rfl⟩)
+      by simp [ABCInstance.voters]
     let embC : Fin (k + 1) ↪ Fin (k + 2) := ⟨embed_candidate k, embed_candidate_injective k⟩
     have happ :
         (extend_instance k inst).approves (embed_voter k i) =

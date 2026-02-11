@@ -47,54 +47,19 @@ abbrev Cand (k : ℕ) := Fin (k + 1)
 noncomputable def expand_voters (k q : ℕ) (hq : 0 < q)
     (inst : ABCInstance (Fin k) (Cand k) k) :
     ABCInstance (Fin (q * k)) (Cand k) k where
-  voters :=
-    ((Finset.univ : Finset (Fin q)).product inst.voters).image finProdFinEquiv
-  candidates := inst.candidates
   approves := fun v => inst.approves (finProdFinEquiv.symm v).2
-  approves_subset := by
-    classical
-    intro v hv
-    rcases Finset.mem_image.mp hv with ⟨p, hp, rfl⟩
-    have hpv : p.2 ∈ inst.voters := (Finset.mem_product.mp hp).2
-    simpa using inst.approves_subset p.2 hpv
-  voters_nonempty := by
-    classical
-    rcases inst.voters_nonempty with ⟨v0, hv0⟩
-    let t0 : Fin q := ⟨0, hq⟩
-    refine ⟨finProdFinEquiv (t0, v0), ?_⟩
-    refine Finset.mem_image.mpr ?_
-    refine ⟨(t0, v0), ?_, rfl⟩
-    simp [Finset.mem_product, hv0]
   k_pos := inst.k_pos
   k_le_m := inst.k_le_m
 
 lemma mem_expand_voters_iff (k q : ℕ) (hq : 0 < q)
     (inst : ABCInstance (Fin k) (Cand k) k) (v : Fin (q * k)) :
     v ∈ (expand_voters k q hq inst).voters ↔ (finProdFinEquiv.symm v).2 ∈ inst.voters := by
-  classical
-  constructor
-  · intro hv
-    rcases Finset.mem_image.mp hv with ⟨p, hp, rfl⟩
-    simpa using (Finset.mem_product.mp hp).2
-  · intro hv
-    refine Finset.mem_image.mpr ?_
-    refine ⟨finProdFinEquiv.symm v, ?_, by
-      simpa using (finProdFinEquiv.apply_symm_apply v)⟩
-    have : (finProdFinEquiv.symm v).1 ∈ (Finset.univ : Finset (Fin q)) := by simp
-    simpa [Finset.mem_product, this, hv]
+  simp [expand_voters, ABCInstance.voters]
 
 lemma expand_voters_voters_card (k q : ℕ) (hq : 0 < q)
     (inst : ABCInstance (Fin k) (Cand k) k) :
     (expand_voters k q hq inst).voters.card = q * inst.voters.card := by
-  classical
-  have hinj : Function.Injective (fun x : Fin q × Fin k => finProdFinEquiv x) :=
-    finProdFinEquiv.injective
-  calc
-    (expand_voters k q hq inst).voters.card
-        = (((Finset.univ : Finset (Fin q)).product inst.voters).image finProdFinEquiv).card := rfl
-    _ = ((Finset.univ : Finset (Fin q)).product inst.voters).card :=
-      Finset.card_image_of_injective _ hinj
-    _ = q * inst.voters.card := by simp [Finset.card_product]
+  simp [expand_voters, ABCInstance.voters]
 
 lemma expand_voters_is_party_list (k q : ℕ) (hq : 0 < q)
     (inst : ABCInstance (Fin k) (Cand k) k) :
@@ -142,10 +107,7 @@ lemma expand_voters_singleton_party (k q : ℕ) (hq : 0 < q)
     refine Finset.mem_filter.mpr ?_
     refine ⟨?_, ?_⟩
     · -- voter membership
-      refine Finset.mem_image.mpr ?_
-      refine ⟨p, ?_, rfl⟩
-      have : p.1 ∈ (Finset.univ : Finset (Fin q)) := by simp
-      simpa [Finset.mem_product, this] using hpv_mem
+      simpa [ABCInstance.voters] using (show (finProdFinEquiv p) ∈ (expand_voters k q hq inst).voters by simp)
     · -- ballot equality
       have hmod : (finProdFinEquiv p).modNat = p.2 := by
         have hA :
@@ -187,9 +149,7 @@ lemma approvedCandidates_expand_voters (k q : ℕ) (hq : 0 < q)
     let t0 : Fin q := ⟨0, hq⟩
     let v' : Fin (q * k) := finProdFinEquiv (t0, v)
     have hv' : v' ∈ (expand_voters k q hq inst).voters := by
-      refine Finset.mem_image.mpr ?_
-      refine ⟨(t0, v), ?_, rfl⟩
-      simp [Finset.mem_product, hv]
+      simpa [ABCInstance.voters] using (show v' ∈ (expand_voters k q hq inst).voters by simp)
     refine Finset.mem_biUnion.mpr ?_
     refine ⟨v', hv', ?_⟩
     have hvmod : v'.modNat = v := by
@@ -218,9 +178,7 @@ lemma is_unapproved_expand_voters_iff (k q : ℕ) (hq : 0 < q)
     let t0 : Fin q := ⟨0, hq⟩
     let v' : Fin (q * k) := finProdFinEquiv (t0, v)
     have hv' : v' ∈ (expand_voters k q hq inst).voters := by
-      refine Finset.mem_image.mpr ?_
-      refine ⟨(t0, v), ?_, rfl⟩
-      simp [Finset.mem_product, hv]
+      simpa [ABCInstance.voters] using (show v' ∈ (expand_voters k q hq inst).voters by simp)
     have : c ∉ (expand_voters k q hq inst).approves v' := hun v' hv'
     have hvmod : v'.modNat = v := by
       have hA : finProdFinEquiv.symm v' = (v'.divNat, v'.modNat) := by
@@ -245,18 +203,13 @@ noncomputable def induced_rule (k q : ℕ) (hq : 0 < q)
     ABCRule (Fin k) (Cand k) k where
   apply inst := f (expand_voters k q hq inst)
   extensional := by
-    classical
-    intro inst inst' hv hc ha
-    apply f.extensional (expand_voters k q hq inst) (expand_voters k q hq inst')
-    · simp [expand_voters, hv]
-    · simpa [expand_voters, hc]
-    · intro v hvv
-      have hv_orig :
-          (finProdFinEquiv.symm v).2 ∈ inst.voters :=
-        (mem_expand_voters_iff (k := k) (q := q) hq inst v).1 hvv
-      have : inst.approves (finProdFinEquiv.symm v).2 = inst'.approves (finProdFinEquiv.symm v).2 :=
-        ha _ hv_orig
-      simpa [expand_voters, this]
+    intro inst inst' ha
+    apply f.extensional
+    intro v
+    have hballot :
+        inst.approves (finProdFinEquiv.symm v).2 =
+          inst'.approves (finProdFinEquiv.symm v).2 := ha _
+    simpa [expand_voters, hballot]
 
 lemma induced_rule_wellFormed (k q : ℕ) (hq : 0 < q)
     (f : ABCRule (Fin (q * k)) (Cand k) k) (hwf : IsWellFormedOnPlentiful f) :
@@ -311,26 +264,9 @@ noncomputable def chain_instance (k q : ℕ) (hq : 0 < q)
     (inst inst' : ABCInstance (Fin k) (Cand k) k) (i : Fin k)
     (hvar : inst.is_i_variant inst' i) (t : ℕ) :
     ABCInstance (Fin (q * k)) (Cand k) k where
-  voters := (expand_voters k q hq inst).voters
-  candidates := inst.candidates
   approves := fun v =>
     let p := finProdFinEquiv.symm v
     if p.2 = i ∧ p.1.1 < t then inst'.approves i else inst.approves p.2
-  approves_subset := by
-    classical
-    intro v hv
-    set p : Fin q × Fin k := finProdFinEquiv.symm v with hp
-    have hv_orig : p.2 ∈ inst.voters := by
-      simpa [hp] using (mem_expand_voters_iff (k := k) (q := q) hq inst v).1 hv
-    by_cases h : p.2 = i ∧ p.1.1 < t
-    · have hi_inst : i ∈ inst.voters := by simpa [h.1] using hv_orig
-      have hi' : i ∈ inst'.voters := by simpa [hvar.1] using hi_inst
-      have hs : inst'.approves i ⊆ inst'.candidates := inst'.approves_subset i hi'
-      have hcand' : inst'.candidates = inst.candidates := by simpa using hvar.2.1.symm
-      simpa [h, hcand'] using hs
-    · have hs : inst.approves p.2 ⊆ inst.candidates := inst.approves_subset _ hv_orig
-      simpa [h] using hs
-  voters_nonempty := (expand_voters k q hq inst).voters_nonempty
   k_pos := inst.k_pos
   k_le_m := inst.k_le_m
 
@@ -341,10 +277,8 @@ lemma chain_instance_zero_output (k q : ℕ) (hq : 0 < q)
     (f : ABCRule (Fin (q * k)) (Cand k) k) :
     f (chain_instance k q hq inst inst' i hvar 0) = f (expand_voters k q hq inst) := by
   apply f.extensional
-  · rfl  -- voters
-  · rfl  -- candidates
-  · intro v _
-    simp only [chain_instance, expand_voters, Nat.not_lt_zero, and_false, ↓reduceIte]
+  intro v
+  simp [chain_instance, expand_voters, Nat.not_lt_zero]
 
 -- f applied to chain_instance at t ≥ q equals f applied to expand_voters inst'
 lemma chain_instance_ge_q_output (k q : ℕ) (hq : 0 < q)
@@ -352,41 +286,22 @@ lemma chain_instance_ge_q_output (k q : ℕ) (hq : 0 < q)
     (hvar : inst.is_i_variant inst' i) (t : ℕ) (ht : t ≥ q)
     (f : ABCRule (Fin (q * k)) (Cand k) k) :
     f (chain_instance k q hq inst inst' i hvar t) = f (expand_voters k q hq inst') := by
-  classical
   apply f.extensional
-  · -- voters are equal
-    simp only [chain_instance, expand_voters]
-    ext v
-    constructor
-    · intro hv
-      rcases Finset.mem_image.mp hv with ⟨p, hp, rfl⟩
-      refine Finset.mem_image.mpr ⟨p, ?_, rfl⟩
-      have hp2 : p.2 ∈ inst.voters := (Finset.mem_product.mp hp).2
-      rw [hvar.1] at hp2
-      exact Finset.mem_product.mpr ⟨Finset.mem_univ _, hp2⟩
-    · intro hv
-      rcases Finset.mem_image.mp hv with ⟨p, hp, rfl⟩
-      refine Finset.mem_image.mpr ⟨p, ?_, rfl⟩
-      have hp2 : p.2 ∈ inst'.voters := (Finset.mem_product.mp hp).2
-      rw [← hvar.1] at hp2
-      exact Finset.mem_product.mpr ⟨Finset.mem_univ _, hp2⟩
-  · -- candidates
-    simp only [chain_instance, expand_voters]
-    exact hvar.2.1
-  · -- approves (only for voters!)
-    intro v hv
-    simp only [chain_instance, expand_voters]
-    simp only [chain_instance] at hv
-    set p := finProdFinEquiv.symm v with hp_def
-    -- v is a voter, so p.2 ∈ inst.voters
-    have hp2_mem : p.2 ∈ inst.voters := (mem_expand_voters_iff k q hq inst v).mp hv
-    by_cases h : p.2 = i
-    · -- copy of voter i
-      have hlt : p.1.1 < t := Nat.lt_of_lt_of_le p.1.isLt ht
-      simp only [h, hlt, and_self, ↓reduceIte]
-    · -- not voter i: use that inst and inst' agree on non-i voters
-      simp only [h, false_and, ↓reduceIte]
-      exact hvar.2.2 p.2 hp2_mem h
+  intro v
+  set p := finProdFinEquiv.symm v with hp_def
+  have hp_pair : p = (v.divNat, v.modNat) := by
+    simpa [hp_def] using (finProdFinEquiv_symm_apply (x := v))
+  by_cases h : p.2 = i
+  · have hlt : p.1.1 < t := Nat.lt_of_lt_of_le p.1.isLt ht
+    have hmod : v.modNat = i := by simpa [hp_pair] using h
+    have hdiv : v.divNat < t := by simpa [hp_pair] using hlt
+    have hdiv' : (↑v / k) < t := by simpa [Fin.divNat] using hdiv
+    simp [chain_instance, expand_voters, hmod, hdiv']
+  · have hmod_ne : ¬v.modNat = i := by simpa [hp_pair] using h
+    have hp2_mem : v.modNat ∈ inst.voters := by simp
+    have hsame : inst.approves v.modNat = inst'.approves v.modNat :=
+      hvar.2.2 (v.modNat) hp2_mem hmod_ne
+    simp [chain_instance, expand_voters, hmod_ne, hsame]
 
 -- ApprovedCandidates of chain_instance includes those of non-i voters
 lemma chain_instance_approvedCandidates_of_non_i (k q : ℕ) (hq : 0 < q)
@@ -399,9 +314,7 @@ lemma chain_instance_approvedCandidates_of_non_i (k q : ℕ) (hq : 0 < q)
   -- Use the first copy of voter v (index 0)
   let v' : Fin (q * k) := finProdFinEquiv (⟨0, hq⟩, v)
   have hv'_mem : v' ∈ (chain_instance k q hq inst inst' i hvar t).voters := by
-    simp only [chain_instance]
-    refine Finset.mem_image.mpr ⟨(⟨0, hq⟩, v), ?_, rfl⟩
-    exact Finset.mem_product.mpr ⟨Finset.mem_univ _, hv⟩
+    simp [chain_instance, ABCInstance.voters]
   have hv'_approves : c ∈ (chain_instance k q hq inst inst' i hvar t).approves v' := by
     simp only [chain_instance, v']
     have hsymm : finProdFinEquiv.symm (finProdFinEquiv (⟨0, hq⟩, v)) = (⟨0, hq⟩, v) :=
@@ -421,9 +334,7 @@ lemma chain_instance_approvedCandidates_of_i (k q : ℕ) (hq : 0 < q)
   -- Use the t-th copy of voter i (which still votes inst.approves i)
   let i' : Fin (q * k) := finProdFinEquiv (⟨t, ht⟩, i)
   have hi'_mem : i' ∈ (chain_instance k q hq inst inst' i hvar t).voters := by
-    simp only [chain_instance]
-    refine Finset.mem_image.mpr ⟨(⟨t, ht⟩, i), ?_, rfl⟩
-    exact Finset.mem_product.mpr ⟨Finset.mem_univ _, hi⟩
+    simp [chain_instance, ABCInstance.voters]
   have hi'_approves : c ∈ (chain_instance k q hq inst inst' i hvar t).approves i' := by
     simp only [chain_instance, i']
     have hsymm : finProdFinEquiv.symm (finProdFinEquiv (⟨t, ht⟩, i)) = (⟨t, ht⟩, i) :=
@@ -476,10 +387,7 @@ lemma chain_instance_plentiful_ge (k q : ℕ) (hq : 0 < q)
       -- Use the 0-th copy of i (which approves inst'.approves i since 0 < t)
       let i' : Fin (q * k) := finProdFinEquiv (⟨0, hq⟩, i)
       have hi'_mem : i' ∈ (chain_instance k q hq inst inst' i hvar t).voters := by
-        simp only [chain_instance]
-        have hi_mem : i ∈ inst.voters := by rw [hvar.1, ← hvi]; exact hv
-        refine Finset.mem_image.mpr ⟨(⟨0, hq⟩, i), ?_, rfl⟩
-        exact Finset.mem_product.mpr ⟨Finset.mem_univ _, hi_mem⟩
+        simp [chain_instance, ABCInstance.voters]
       have hi'_approves : c ∈ (chain_instance k q hq inst inst' i hvar t).approves i' := by
         simp only [chain_instance, i']
         have hsymm : finProdFinEquiv.symm (finProdFinEquiv (⟨0, hq⟩, i)) = (⟨0, hq⟩, i) :=
@@ -577,9 +485,7 @@ lemma chain_instance_voter_mem (k q : ℕ) (hq : 0 < q)
     let voter_t : Fin (q * k) := finProdFinEquiv (⟨t, ht⟩, i)
     voter_t ∈ (chain_instance k q hq inst inst' i hvar t).voters := by
   intro voter_t
-  simp only [chain_instance]
-  refine Finset.mem_image.mpr ⟨(⟨t, ht⟩, i), ?_, rfl⟩
-  exact Finset.mem_product.mpr ⟨Finset.mem_univ _, hi⟩
+  simp [chain_instance, ABCInstance.voters]
 
 theorem induction_n (k q : ℕ)
     (_hk : 3 ≤ k)

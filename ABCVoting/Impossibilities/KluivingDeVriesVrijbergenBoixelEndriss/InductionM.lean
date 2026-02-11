@@ -10,7 +10,7 @@ open Peters.InductionM
 
 namespace KluivingDeVriesVrijbergenBoixelEndriss.InductionM
 
-variable {V : Type*} [DecidableEq V] {k : ℕ}
+variable {V : Type*} [Fintype V] [DecidableEq V] {k m : ℕ}
 
 -- ============================================================================
 -- HELPER LEMMAS
@@ -18,42 +18,26 @@ variable {V : Type*} [DecidableEq V] {k : ℕ}
 
 lemma mem_approvedCandidates_iff_approved (inst : ABCInstance V (Fin m) k) (c : Fin m) :
     c ∈ inst.approvedCandidates ↔ inst.is_approved c := by
-  constructor
-  · intro hc
-    rcases Finset.mem_biUnion.mp (by
-        simpa [ABCInstance.approvedCandidates] using hc) with ⟨v, hv, hcv⟩
-    exact ⟨v, hv, hcv⟩
-  · rintro ⟨v, hv, hcv⟩
-    exact Finset.mem_biUnion.mpr ⟨v, hv, hcv⟩
+  simp [ABCInstance.approvedCandidates, ABCInstance.is_approved]
 
 lemma approvedCandidates_subset_candidates (inst : ABCInstance V (Fin m) k) :
     inst.approvedCandidates ⊆ inst.candidates := by
   intro c hc
-  rcases Finset.mem_biUnion.mp (by
-      simpa [ABCInstance.approvedCandidates] using hc) with ⟨v, hv, hcv⟩
-  exact inst.approves_subset v hv hcv
+  simpa [ABCInstance.candidates]
 
 lemma approvedCandidates_ext {inst inst' : ABCInstance V (Fin m) k}
-    (hv : inst.voters = inst'.voters) (_hc : inst.candidates = inst'.candidates)
-    (ha : ∀ v ∈ inst.voters, inst.approves v = inst'.approves v) :
+    (ha : ∀ v : V, inst.approves v = inst'.approves v) :
     inst.approvedCandidates = inst'.approvedCandidates := by
   ext c
   constructor
   · intro hc_mem
-    rcases Finset.mem_biUnion.mp (by
-        simpa [ABCInstance.approvedCandidates] using hc_mem) with ⟨v, hv', hcv⟩
-    have hv'' : v ∈ inst'.voters := by simpa [hv] using hv'
-    have hcv' : c ∈ inst'.approves v := by
-      simpa [ha v hv'] using hcv
-    exact Finset.mem_biUnion.mpr ⟨v, hv'', hcv'⟩
+    rcases (mem_approvedCandidates_iff_approved inst c).1 hc_mem with ⟨v, hv, hcv⟩
+    exact (mem_approvedCandidates_iff_approved inst' c).2
+      ⟨v, by simpa using hv, by simpa [ha v] using hcv⟩
   · intro hc_mem
-    rcases Finset.mem_biUnion.mp (by
-        simpa [ABCInstance.approvedCandidates] using hc_mem) with ⟨v, hv', hcv⟩
-    have hv'' : v ∈ inst.voters := by simpa [hv] using hv'
-    have hcv' : c ∈ inst.approves v := by
-      have := ha v hv''
-      simpa [this] using hcv
-    exact Finset.mem_biUnion.mpr ⟨v, hv'', hcv'⟩
+    rcases (mem_approvedCandidates_iff_approved inst' c).1 hc_mem with ⟨v, hv, hcv⟩
+    exact (mem_approvedCandidates_iff_approved inst c).2
+      ⟨v, by simpa using hv, by simpa [ha v] using hcv⟩
 
 lemma approvedCandidates_extend_candidates (m : ℕ) (inst : ABCInstance V (Fin m) k) :
     (extend_candidates m inst).approvedCandidates =
@@ -63,24 +47,21 @@ lemma approvedCandidates_extend_candidates (m : ℕ) (inst : ABCInstance V (Fin 
   ext c
   constructor
   · intro hc
-    rcases Finset.mem_biUnion.mp (by
-        simpa [ABCInstance.approvedCandidates] using hc) with ⟨v, hv, hcv⟩
+    rcases (mem_approvedCandidates_iff_approved (extend_candidates m inst) c).1 hc with ⟨v, hv, hcv⟩
     have hcv' : c ∈ (inst.approves v).map emb := by
       simpa [extend_candidates, emb] using hcv
     rcases Finset.mem_map.1 hcv' with ⟨c', hc', rfl⟩
-    exact Finset.mem_map.2 ⟨c', by
-      exact (by
-        simpa [ABCInstance.approvedCandidates] using
-          (Finset.mem_biUnion.mpr ⟨v, hv, hc'⟩)), rfl⟩
+    exact Finset.mem_map.2 ⟨c',
+      (mem_approvedCandidates_iff_approved inst c').2 ⟨v, by simpa using hv, hc'⟩, rfl⟩
   · intro hc
     rcases Finset.mem_map.1 hc with ⟨c', hc', rfl⟩
-    rcases Finset.mem_biUnion.mp (by
-        simpa [ABCInstance.approvedCandidates] using hc') with ⟨v, hv, hcv⟩
+    rcases (mem_approvedCandidates_iff_approved inst c').1 hc' with ⟨v, hv, hcv⟩
     have hcv' : embed_candidate m c' ∈ (inst.approves v).map emb :=
       Finset.mem_map.2 ⟨c', hcv, rfl⟩
     have hcv'' : embed_candidate m c' ∈ (extend_candidates m inst).approves v := by
       simpa [extend_candidates, emb] using hcv'
-    exact Finset.mem_biUnion.mpr ⟨v, hv, hcv''⟩
+    exact (mem_approvedCandidates_iff_approved (extend_candidates m inst) (embed_candidate m c')).2
+      ⟨v, by simpa using hv, hcv''⟩
 
 lemma dominates_unapproved (inst : ABCInstance V (Fin m) k) (a b : Fin m)
     (ha : inst.is_approved a) (hb : inst.is_unapproved b) :
@@ -131,7 +112,7 @@ lemma dummy_not_in_committee_of_many_approved
     dummy_candidate m ∉ W := by
   have hcard_ext : (extend_candidates m inst).approvedCandidates.card ≥ k := by
     have hmap :=
-      congrArg Finset.card (approvedCandidates_extend_candidates (V := V) (k := k) m inst)
+      congrArg Finset.card (approvedCandidates_extend_candidates (k := k) m inst)
     have hcard_map :
         (extend_candidates m inst).approvedCandidates.card =
           inst.approvedCandidates.card := by
@@ -146,7 +127,7 @@ lemma dummy_not_in_committee_of_many_approved
       dummy_candidate m ∈ (extend_candidates m inst).approvedCandidates := hsubset hd
   rcases (mem_approvedCandidates_iff_approved (extend_candidates m inst) (dummy_candidate m)).1 hmem with
     ⟨v, hv, hcv⟩
-  exact (dummy_unapproved (V := V) (k := k) (m := m) inst v hv hcv).elim
+  exact (dummy_unapproved (m := m) inst v hv hcv).elim
 
 lemma map_project_inter_eq (m : ℕ) (A : Finset (Fin m)) (W : Finset (Fin (m + 1))) :
     (project_committee m W ∩ A).map
@@ -232,22 +213,19 @@ noncomputable def induced_rule (m : ℕ) {k : ℕ} (f : ABCRule V (Fin (m + 1)) 
     else
       inst.candidates.powerset.filter (fun W => W.card = k ∧ inst.approvedCandidates ⊆ W)
   extensional := by
-    intro inst inst' hv hc ha
+    intro inst inst' ha
     classical
-    have hApproved := approvedCandidates_ext (m := m) (inst := inst) (inst' := inst') hv hc ha
+    have hApproved := approvedCandidates_ext (m := m) (inst := inst) (inst' := inst') ha
     by_cases h1 : inst.approvedCandidates.card ≥ k
     · have h2 : inst'.approvedCandidates.card ≥ k := by simpa [hApproved] using h1
       have h_ext :
           f (extend_candidates m inst) = f (extend_candidates m inst') := by
         apply f.extensional
-        · simpa [extend_candidates] using hv
-        · rfl
-        · intro v hv'
-          have hv'' : v ∈ inst.voters := by simpa [extend_candidates] using hv'
-          simp [extend_candidates, ha v hv'']
+        intro v
+        simpa [extend_candidates, ha v]
       simp [h2, hApproved, h_ext]
     · have h2 : ¬inst'.approvedCandidates.card ≥ k := by simpa [hApproved] using h1
-      simp [h2, hApproved, hc]
+      simp [h2, hApproved]
 
 -- ============================================================================
 -- MAIN LEMMA (CANDIDATES)
@@ -265,7 +243,33 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
       f'.SatisfiesMinimalProportionality ∧
       f'.SatisfiesCautiousStrategyproofness := by
   classical
-  let f' : ABCRule (Fin n) (Fin m) k := induced_rule (V := Fin n) (k := k) m f
+  have hn_pos : 0 < n := by
+    by_contra hn_pos
+    have hn0 : n = 0 := Nat.eq_zero_of_not_pos hn_pos
+    subst hn0
+    let inst0 : ABCInstance (Fin 0) (Fin (m + 1)) k := {
+      approves := Fin.elim0
+      k_pos := lt_of_lt_of_le (by decide : 0 < 3) _hk
+      k_le_m := by
+        have hk' : k ≤ m + 1 := Nat.le_trans _hm (Nat.le_succ m)
+        simpa [Fintype.card_fin] using hk'
+    }
+    have hpl0 : inst0.is_party_list := by
+      intro v₁ hv₁ v₂ hv₂
+      exact False.elim (by simpa [ABCInstance.voters] using hv₁)
+    obtain ⟨W, hW⟩ := (hwf inst0).1
+    have hWcard : W.card = k := (hwf inst0).2 W hW |>.1
+    have hsub_all : inst0.candidates ⊆ W := by
+      intro c hc
+      have hquota : inst0.singleton_party_size c * k ≥ inst0.voters.card := by
+        simp [ABCInstance.singleton_party_size, ABCInstance.voters]
+      exact hprop inst0 c hpl0 (by simpa [ABCInstance.candidates] using hc) hquota W hW
+    have hcard_le : inst0.candidates.card ≤ W.card := Finset.card_le_card hsub_all
+    have hmk : m + 1 ≤ k := by
+      simpa [ABCInstance.candidates, hWcard] using hcard_le
+    have hklt : k < m + 1 := lt_of_le_of_lt _hm (Nat.lt_succ_self m)
+    exact (Nat.not_lt_of_ge hmk) hklt
+  let f' : ABCRule (Fin n) (Fin m) k := induced_rule (m := m) (k := k) f
   refine ⟨f', ?_⟩
   constructor
   · -- well-formed
@@ -313,14 +317,14 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
                 (by
                   have hmap :=
                     congrArg Finset.card (approvedCandidates_extend_candidates
-                      (V := Fin n) (k := k) m inst)
+                      (k := k) m inst)
                   simpa [hmap] using hcard)
                 W' hW'
             exact hsubset hc'
           have hmem' :
               c ∈ inst.approvedCandidates := by
             have hmap :=
-              approvedCandidates_extend_candidates (V := Fin n) (k := k) m inst
+              approvedCandidates_extend_candidates (k := k) m inst
             have hmem_map :
                 embed_candidate m c ∈ inst.approvedCandidates.map
                   ⟨embed_candidate m, embed_candidate_injective m⟩ := by
@@ -345,8 +349,8 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
         simpa [f', induced_rule, hcard] using ⟨W, hWmem⟩
       · intro W hW
         simp [f', induced_rule, hcard] at hW
-        rcases hW with ⟨hWsub, hWcard, _⟩
-        exact ⟨hWcard, hWsub⟩
+        rcases hW with ⟨hWcard, _⟩
+        exact ⟨hWcard, by simpa [ABCInstance.candidates]⟩
   constructor
   · -- dominating candidate efficiency
     intro inst a b ha hb hdom W hW hbW
@@ -382,7 +386,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
           (by simp [extend_candidates]) (by simp [extend_candidates]) hdom' W' hW' hb'
       exact (mem_project_committee_iff (m := m) (W := W') (c := a)).2 ha'
     · simp [f', induced_rule, hcard] at hW
-      rcases hW with ⟨_, _, hWap⟩
+      rcases hW with ⟨_, hWap⟩
       have ha_approved : inst.is_approved a := by
         rcases hdom.2 with ⟨v, hv, hav, _⟩
         exact ⟨v, hv, hav⟩
@@ -396,7 +400,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
     · simp [f', induced_rule, hcard] at hW
       rcases hW with ⟨W', hW', rfl⟩
       have hpl' : (extend_candidates m inst).is_party_list :=
-        extend_candidates_party_list (V := Fin n) (k := k) (m := m) inst hpl
+        extend_candidates_party_list (k := k) (m := m) inst hpl
       have hsize' :
           (extend_candidates m inst).singleton_party_size
               (embed_candidate m c) * k ≥ (extend_candidates m inst).voters.card := by
@@ -411,10 +415,11 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
         hprop (extend_candidates m inst) (embed_candidate m c) hpl' hc' hsize' W' hW'
       exact (mem_project_committee_iff (m := m) (W := W') (c := c)).2 hc_in
     · simp [f', induced_rule, hcard] at hW
-      rcases hW with ⟨_, _, hWap⟩
+      rcases hW with ⟨_, hWap⟩
       have hc_mem : c ∈ inst.approvedCandidates := by
         -- singleton party size ≥ n/k implies c is approved
-        have hvpos : 0 < inst.voters.card := Finset.card_pos.mpr inst.voters_nonempty
+        have hvpos : 0 < inst.voters.card := by
+          simpa [ABCInstance.voters] using hn_pos
         have hmul_pos : 0 < inst.singleton_party_size c * k :=
           lt_of_lt_of_le hvpos hsize
         have hsize_pos : 0 < inst.singleton_party_size c := by
@@ -516,7 +521,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
               (by
                 have hmap :=
                   congrArg Finset.card (approvedCandidates_extend_candidates
-                    (V := Fin n) (k := k) m inst)
+                    (k := k) m inst)
                 simpa [hmap] using hcard)
               W0 hW0
           have hW_sub :
@@ -528,7 +533,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
                 embed_candidate m c ∈ (extend_candidates m inst).approvedCandidates :=
               hW0_sub hc'
             have hmap :=
-              approvedCandidates_extend_candidates (V := Fin n) (k := k) m inst
+              approvedCandidates_extend_candidates (k := k) m inst
             have hmem' :
                 embed_candidate m c ∈ inst.approvedCandidates.map
                   ⟨embed_candidate m, embed_candidate_injective m⟩ := by
@@ -544,10 +549,9 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
             have hcA : c ∉ inst.approves i := (Finset.mem_sdiff.mp hc).2
             have hcApp : c ∈ inst.approvedCandidates := hW_sub hcW
             have hcUnion : c ∈ inst.union_approvals S := by
-              rcases Finset.mem_biUnion.mp (by
-                  simpa [ABCInstance.approvedCandidates] using hcApp) with ⟨v, hv, hcv⟩
+              rcases (mem_approvedCandidates_iff_approved inst c).1 hcApp with ⟨v, hv, hcv⟩
               by_cases hvi : v = i
-              · subst hvi
+              · subst v
                 exact (hcA hcv).elim
               · have hvS : v ∈ S := by
                   exact Finset.mem_erase.mpr ⟨hvi, hv⟩
@@ -581,17 +585,14 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
               Finset.card_le_card hW_sub'
             omega
           -- upper bound for W'
-          have hW'branch :
-              inst'.approvedCandidates ⊆ W' := by
-            simp [f', induced_rule, hcard'] at hW'
-            exact hW'.2.2
+          have hW'_spec : W'.card = k ∧ inst'.approvedCandidates ⊆ W' := by
+            simpa [f', induced_rule, hcard'] using hW'
+          have hW'branch : inst'.approvedCandidates ⊆ W' := hW'_spec.2
           have hT_in : T ⊆ W' := by
             intro c hc
             exact hW'branch (by
               exact hT_subset' hc)
-          have hW'card : W'.card = k := by
-            simp [f', induced_rule, hcard'] at hW'
-            exact hW'.2.1
+          have hW'card : W'.card = k := hW'_spec.1
           have hW'upper : (W' ∩ inst.approves i).card ≤ k - T.card := by
             have hsdiff_ge : T.card ≤ (W' \ inst.approves i).card := by
               have hsub : T ⊆ W' \ inst.approves i := by
@@ -616,9 +617,9 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
       have h_prefeq :
           cautious_prefeq (inst.approves i) (f' inst) (f' inst') := by
         intro W hW W' hW'
-        have hWmem : inst.approvedCandidates ⊆ W := by
-          simp [f', induced_rule, hcard'] at hW
-          exact hW.2.2
+        have hWspec : W.card = k ∧ inst.approvedCandidates ⊆ W := by
+          simpa [f', induced_rule, hcard'] using hW
+        have hWmem : inst.approvedCandidates ⊆ W := hWspec.2
         have hAi : inst.approves i ⊆ W := by
           intro c hc
           exact hWmem (Finset.mem_biUnion.mpr ⟨i, hi, hc⟩)

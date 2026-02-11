@@ -4,7 +4,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- INSTANCE VARIANTS (BALLOT MANIPULATION)
@@ -49,19 +49,11 @@ This requires A' to be a valid ballot (nonempty, proper subset of candidates).
 -/
 def modify_approval (inst : ABCInstance V C k) (i : V) (A' : Finset C)
     (_hi : i ∈ inst.voters)
-    (hA'_sub : A' ⊆ inst.candidates)
+    (_hA'_sub : A' ⊆ inst.candidates)
     (_hA'_nonempty : A'.Nonempty)
     (_hA'_proper : A' ⊂ inst.candidates) :
     ABCInstance V C k where
-  voters := inst.voters
-  candidates := inst.candidates
   approves := fun v => if v = i then A' else inst.approves v
-  approves_subset := by
-    intro v hv
-    by_cases h : v = i
-    · simp [h, hA'_sub]
-    · simp [h, inst.approves_subset v hv]
-  voters_nonempty := inst.voters_nonempty
   k_pos := inst.k_pos
   k_le_m := inst.k_le_m
 

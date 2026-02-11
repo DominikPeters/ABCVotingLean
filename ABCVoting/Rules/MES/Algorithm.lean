@@ -24,7 +24,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] [LinearOrder V] [LinearOrder C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] [LinearOrder V] [LinearOrder C] {k : ℕ}
 
 -- ============================================================================
 -- COMPUTING ρ FOR A SINGLE CANDIDATE
@@ -105,7 +105,7 @@ def compute_rho (inst : ABCInstance V C k) (budgets : V → ℚ) (c : C) : RhoVa
 /--
 State of the MES algorithm during execution.
 -/
-structure MESState (V C : Type*) [DecidableEq V] [DecidableEq C] (k : ℕ)
+structure MESState (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] (k : ℕ)
     (inst : ABCInstance V C k) where
   /-- Current budgets for each voter -/
   budgets : V → ℚ
@@ -279,11 +279,7 @@ lemma test_approves_subset (v : V) (_ : v ∈ (univ : Finset V)) :
     test_approves v ⊆ (univ : Finset C) := subset_univ _
 
 def test_inst : ABCInstance V C 3 where
-  voters := univ
-  candidates := univ
   approves := test_approves
-  approves_subset := test_approves_subset
-  voters_nonempty := ⟨0, mem_univ _⟩
   k_pos := by norm_num
   k_le_m := by simp [Fintype.card_fin]
 

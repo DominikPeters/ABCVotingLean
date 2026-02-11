@@ -20,7 +20,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- LOCAL PAV COMMITTEES
@@ -288,10 +288,8 @@ lemma delta_A_pos_of_eq (M a b c : ℕ) (ha : a ≤ M) (hc : c ≤ M) (hca : c >
     have hs1_pos : (0 : ℚ) < (a + b + 1 : ℚ) := by positivity
     have hs0 : (a + b : ℚ) ≠ 0 := ne_of_gt hs_pos
     have hs1 : (a + b + 1 : ℚ) ≠ 0 := ne_of_gt hs1_pos
-
     have hc_ge : a + 1 ≤ c := Nat.succ_le_iff.2 hca
     have hMc_le : M - c ≤ M - (a + 1) := Nat.sub_le_sub_left hc_ge M
-
     have hcast_Ma : ((M - a : ℕ) : ℚ) = (M : ℚ) - a := by
       simpa using (Nat.cast_sub ha)
     have hcast_Mc : ((M - c : ℕ) : ℚ) = (M : ℚ) - c := by
@@ -299,7 +297,6 @@ lemma delta_A_pos_of_eq (M a b c : ℕ) (ha : a ≤ M) (hc : c ≤ M) (hca : c >
     have hcast_Ma1 : ((M - (a + 1) : ℕ) : ℚ) = (M : ℚ) - (a + 1) := by
       have ha1 : a + 1 ≤ M := le_trans hc_ge hc
       simpa using (Nat.cast_sub ha1)
-
     have hterm1_le : ((M - a : ℕ) : ℚ) * (a + 1) / (a + b + 1)
         ≤ ((M - a : ℕ) : ℚ) * c / (a + b + 1) := by
       have hcaQ : (a + 1 : ℚ) ≤ c := by exact_mod_cast hc_ge
@@ -307,7 +304,6 @@ lemma delta_A_pos_of_eq (M a b c : ℕ) (ha : a ≤ M) (hc : c ≤ M) (hca : c >
       have hmul : ((M - a : ℕ) : ℚ) * (a + 1 : ℚ) ≤ ((M - a : ℕ) : ℚ) * (c : ℚ) :=
         mul_le_mul_of_nonneg_left hcaQ hMa_nonneg
       exact div_le_div_of_nonneg_right hmul (show (0 : ℚ) ≤ (a + b + 1 : ℚ) from by positivity)
-
     have hterm2_le : (a : ℚ) * ((M - c : ℕ) : ℚ) / (a + b)
         ≤ (a : ℚ) * ((M - (a + 1) : ℕ) : ℚ) / (a + b) := by
       have hsub : ((M - c : ℕ) : ℚ) ≤ ((M - (a + 1) : ℕ) : ℚ) := by
@@ -317,7 +313,6 @@ lemma delta_A_pos_of_eq (M a b c : ℕ) (ha : a ≤ M) (hc : c ≤ M) (hca : c >
           (a : ℚ) * ((M - c : ℕ) : ℚ) ≤ (a : ℚ) * ((M - (a + 1) : ℕ) : ℚ) :=
         mul_le_mul_of_nonneg_left hsub ha_nonneg
       exact div_le_div_of_nonneg_right hmul (show (0 : ℚ) ≤ (a + b : ℚ) from le_of_lt hs_pos)
-
     have hdelta_ge :
         ((M - a : ℕ) : ℚ) * (a + 1) / (a + b + 1) -
             (a : ℚ) * ((M - (a + 1) : ℕ) : ℚ) / (a + b)
@@ -325,7 +320,6 @@ lemma delta_A_pos_of_eq (M a b c : ℕ) (ha : a ≤ M) (hc : c ≤ M) (hca : c >
         ((M - a : ℕ) : ℚ) * c / (a + b + 1) -
             (a : ℚ) * ((M - c : ℕ) : ℚ) / (a + b) := by
       linarith
-
     have hdelta1_eq :
         ((M - a : ℕ) : ℚ) * (a + 1) / (a + b + 1) -
             (a : ℚ) * ((M - (a + 1) : ℕ) : ℚ) / (a + b)
@@ -334,7 +328,6 @@ lemma delta_A_pos_of_eq (M a b c : ℕ) (ha : a ≤ M) (hc : c ≤ M) (hca : c >
       simp [hcast_Ma, hcast_Ma1]
       field_simp [hs0, hs1]
       ring_nf
-
     have hnum_pos : (0 : ℚ) < (a : ℚ) * (a + 1) + (M : ℚ) * b := by
       by_cases ha0 : a = 0
       · subst ha0
@@ -347,23 +340,19 @@ lemma delta_A_pos_of_eq (M a b c : ℕ) (ha : a ≤ M) (hc : c ≤ M) (hca : c >
         have ha1Q : (0 : ℚ) < (a + 1 : ℚ) := by positivity
         have : (0 : ℚ) < (a : ℚ) * (a + 1 : ℚ) := mul_pos haQ ha1Q
         nlinarith
-
     have hden_pos : (0 : ℚ) < (a + b + 1 : ℚ) * (a + b : ℚ) :=
       mul_pos hs1_pos hs_pos
-
     have hdelta1_pos :
         0 <
           ((M - a : ℕ) : ℚ) * (a + 1) / (a + b + 1) -
             (a : ℚ) * ((M - (a + 1) : ℕ) : ℚ) / (a + b) := by
       rw [hdelta1_eq]
       exact div_pos hnum_pos hden_pos
-
     have hdelta_pos :
         0 <
           ((M - a : ℕ) : ℚ) * c / (a + b + 1) -
             (a : ℚ) * ((M - c : ℕ) : ℚ) / (a + b) :=
       lt_of_lt_of_le hdelta1_pos hdelta_ge
-
     simpa [hcast_Ma, hcast_Mc] using hdelta_pos
 
 lemma delta_voter_pos_of_prefers_same_size (inst : ABCInstance V C k) (W T : Finset C) (i : V)
@@ -401,7 +390,7 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
     ∑ i ∈ inst.voters, delta_voter inst W T i := by
   classical
   -- Expand the PAV scores; `swap` is definitionally `insert` after simplifying.
-  simp [pav_score, swap]
+  simp only [pav_score, voters, swap, union_singleton, sum_sub_distrib, sum_const, nsmul_eq_mul]
   -- Commute the triple sum to sum over voters first.
   have hTriple :
       (∑ x ∈ W \ T, ∑ y ∈ T \ W, ∑ i ∈ inst.voters,
@@ -428,7 +417,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
         (Finset.sum_comm (s := W \ T) (t := inst.voters)
           (f := fun x i => ∑ y ∈ T \ W, harmonic #(insert y (W \ {x}) ∩ inst.approves i)))
     exact h1.trans h2
-
   -- Rewrite the constant term as a sum over voters.
   have hConst :
       (↑(#(W \ T)) : ℚ) * ((↑(#(T \ W)) : ℚ) * ∑ i ∈ inst.voters, harmonic #(W ∩ inst.approves i)) =
@@ -446,19 +434,25 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
       (↑(#(W \ T)) : ℚ) * ((↑(#(T \ W)) : ℚ) * ∑ i ∈ inst.voters, harmonic #(W ∩ inst.approves i))
           = (↑(#(W \ T)) : ℚ) * (∑ i ∈ inst.voters,
               (↑(#(T \ W)) : ℚ) * harmonic #(W ∩ inst.approves i)) := by
-              simp [hY]
+              rw [hY]
       _ = ∑ i ∈ inst.voters, (↑(#(W \ T)) : ℚ) *
             ((↑(#(T \ W)) : ℚ) * harmonic #(W ∩ inst.approves i)) := by
             simpa [mul_assoc] using
               (Finset.mul_sum (s := inst.voters)
                 (f := fun i => (↑(#(T \ W)) : ℚ) * harmonic #(W ∩ inst.approves i))
                 (a := (↑(#(W \ T)) : ℚ)))
-
   -- Combine everything into a single voter-wise sum.
-  rw [hTriple, hConst, ← Finset.sum_sub_distrib]
+  have hTriple' :
+      ∑ x ∈ W \ T, ∑ y ∈ T \ W, ∑ i, harmonic #(insert y (W \ {x}) ∩ inst.approves i) =
+        ∑ i, ∑ x ∈ W \ T, ∑ y ∈ T \ W, harmonic #(insert y (W \ {x}) ∩ inst.approves i) := by
+    simpa [ABCInstance.voters] using hTriple
+  have hConst' :
+      (↑(#(W \ T)) : ℚ) * ((↑(#(T \ W)) : ℚ) * ∑ i, harmonic #(W ∩ inst.approves i)) =
+        ∑ i, (↑(#(W \ T)) : ℚ) * ((↑(#(T \ W)) : ℚ) * harmonic #(W ∩ inst.approves i)) := by
+    simpa [ABCInstance.voters] using hConst
+  rw [hTriple', hConst', ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro i hi
-
   -- Convert the constant product into a double sum, then apply `sum_sub_distrib`.
   have hConst2 :
       (↑(#(W \ T)) : ℚ) * ((↑(#(T \ W)) : ℚ) * harmonic #(W ∩ inst.approves i)) =
@@ -497,7 +491,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
             using (Finset.sum_sub_distrib (s := T \ W)
               (f := fun y => harmonic #(insert y (W \ {x}) ∩ inst.approves i))
               (g := fun _y => harmonic #(W ∩ inst.approves i))).symm
-
   -- Now compute the double sum explicitly; this is exactly `delta_voter`.
   -- Abbreviations matching the `delta_voter` definition.
   set Ai : Finset C := inst.approves i
@@ -508,7 +501,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
   have hu : u = a + b := by
     -- this is just the partition of `W ∩ Ai` into `(W \ T) ∩ Ai` and `(W ∩ T) ∩ Ai`
     simpa [utility, Ai, a, b, u] using (utility_eq_a_plus_b inst W T i)
-
   -- Split the swap sum into the two nontrivial cases:
   -- (x not approved, y approved) gives +1/(u+1),
   -- (x approved, y not approved) gives -1/u.
@@ -525,7 +517,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
           ∑ x ∈ W \ T, ∑ y ∈ T \ W, diff x y := by
       simp [diff, Ai, u]
     rw [hdiff_rw]
-
     -- Helpers for the two harmonic increments.
     have hInc : harmonic (u + 1) - harmonic u = 1 / (u + 1) := by
       simpa using (harmonic_succ_sub u)
@@ -548,7 +539,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
           simpa [hu_eq_rat] using h''
         -- rearrange
         linarith
-
     -- Use filters to count the relevant swap pairs.
     let X : Finset C := W \ T
     let Y : Finset C := T \ W
@@ -556,24 +546,20 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
     let Xno : Finset C := X.filter (fun x => x ∉ Ai)
     let Yyes : Finset C := Y.filter (fun y => y ∈ Ai)
     let Yno : Finset C := Y.filter (fun y => y ∉ Ai)
-
     have hXyes : Xyes = X ∩ Ai := by
       simpa [Xyes, Finset.filter_mem_eq_inter, X, Ai]
     have hYyes : Yyes = Y ∩ Ai := by
       simpa [Yyes, Finset.filter_mem_eq_inter, Y, Ai]
-
     have hXyes_card : Xyes.card = a := by
       simpa [hXyes, X, a]
     have hYyes_card : Yyes.card = c := by
       simpa [hYyes, Y, c]
-
     have hXsplit :
         Xyes.card + Xno.card = X.card := by
-      simpa [Xyes, Xno] using (Finset.filter_card_add_filter_neg_card_eq_card (s := X) (p := fun x => x ∈ Ai))
+      simpa [Xyes, Xno] using (Finset.card_filter_add_card_filter_not (s := X) (p := fun x => x ∈ Ai))
     have hYsplit :
         Yyes.card + Yno.card = Y.card := by
-      simpa [Yyes, Yno] using (Finset.filter_card_add_filter_neg_card_eq_card (s := Y) (p := fun y => y ∈ Ai))
-
+      simpa [Yyes, Yno] using (Finset.card_filter_add_card_filter_not (s := Y) (p := fun y => y ∈ Ai))
     have hXno_card : Xno.card = X.card - a := by
       -- from `Xyes.card + Xno.card = X.card`
       have h : Xno.card + a = X.card := by
@@ -583,7 +569,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
       have h : Yno.card + c = Y.card := by
         simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc, hYyes_card] using hYsplit
       exact Nat.eq_sub_of_add_eq h
-
     -- Compute the value of `diff` on the two relevant regions.
     have hdiff_inc :
         ∀ {x y}, x ∈ Xno → y ∈ Yyes → diff x y = 1 / (u + 1) := by
@@ -621,7 +606,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
         simpa [hEq, hremove, Finset.card_insert_of_notMem hy_not2, add_comm, add_left_comm, add_assoc]
       -- conclude
       simp [diff, u, hcard, hInc]
-
     have hdiff_dec :
         ∀ {x y}, x ∈ Xyes → y ∈ Yno → diff x y = - (1 / u) := by
       intro x y hx hy
@@ -648,7 +632,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
           #(insert y (W \ {x}) ∩ Ai) = u - 1 := by
         simpa [hEqIns] using hremove
       simp [diff, u, hcard, hDec]
-
     -- The other two regions have zero net effect.
     have hdiff_zero₁ :
         ∀ {x y}, x ∈ Xyes → y ∈ Yyes → diff x y = 0 := by
@@ -690,7 +673,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
           _ = (u - 1) + 1 := by simpa [hremove]
           _ = u := by simpa [hu_eq]
       simp [diff, u, hcard]
-
     have hdiff_zero₂ :
         ∀ {x y}, x ∈ Xno → y ∈ Yno → diff x y = 0 := by
       intro x y hx hy
@@ -715,7 +697,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
       have hcard : #(insert y (W \ {x}) ∩ Ai) = u := by
         simpa [hEqIns] using hremove
       simp [diff, u, hcard]
-
     -- Put the four regions together and evaluate the constant sums.
     have hSplitX :
         (∑ x ∈ X, ∑ y ∈ Y, diff x y) =
@@ -726,15 +707,15 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
       -- expand `X` into approved/nonapproved, then expand `Y` similarly
       -- (uses disjoint union decomposition for `filter`/`filter ¬`)
       have hX : Xyes ∪ Xno = X := by
-        simpa [Xyes, Xno] using (Finset.filter_union_filter_neg_eq (s := X) (p := fun x => x ∈ Ai))
+        simpa [Xyes, Xno] using (Finset.filter_union_filter_not_eq (s := X) (p := fun x => x ∈ Ai))
       have hXdisj : Disjoint Xyes Xno := by
         simpa [Xyes, Xno] using
-          (Finset.disjoint_filter_filter_neg (s := X) (t := X) (p := fun x => x ∈ Ai))
+          (Finset.disjoint_filter_filter_not (s := X) (t := X) (p := fun x => x ∈ Ai))
       have hY : Yyes ∪ Yno = Y := by
-        simpa [Yyes, Yno] using (Finset.filter_union_filter_neg_eq (s := Y) (p := fun y => y ∈ Ai))
+        simpa [Yyes, Yno] using (Finset.filter_union_filter_not_eq (s := Y) (p := fun y => y ∈ Ai))
       have hYdisj : Disjoint Yyes Yno := by
         simpa [Yyes, Yno] using
-          (Finset.disjoint_filter_filter_neg (s := Y) (t := Y) (p := fun y => y ∈ Ai))
+          (Finset.disjoint_filter_filter_not (s := Y) (t := Y) (p := fun y => y ∈ Ai))
       -- Split the outer sum over `Xyes ∪ Xno`.
       rw [← hX]
       rw [Finset.sum_union hXdisj]
@@ -746,7 +727,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
         simpa [Finset.sum_union hYdisj, add_assoc, add_comm, add_left_comm]
       -- Apply the `Y` split and distribute over `+`.
       simp [hYsplit', Finset.sum_add_distrib, add_left_comm, add_comm]
-
     -- Evaluate each block.
     rw [hSplitX]
     have hYY : (∑ x ∈ Xyes, ∑ y ∈ Yyes, diff x y) = 0 := by
@@ -761,7 +741,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
       refine Finset.sum_eq_zero ?_
       intro y hy
       exact hdiff_zero₂ hx hy
-
     have hIncSum :
         (∑ x ∈ Xno, ∑ y ∈ Yyes, diff x y) =
           (Xno.card : ℚ) * ((Yyes.card : ℚ) * (1 / (↑u + 1))) := by
@@ -783,7 +762,6 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
         simpa using hInner x hx
       -- sum a constant over `Xno`
       simpa [Finset.sum_const, nsmul_eq_mul, mul_assoc, mul_left_comm, mul_comm] using this
-
     have hDecSum :
         (∑ x ∈ Xyes, ∑ y ∈ Yno, diff x y) =
           (Xyes.card : ℚ) * ((Yno.card : ℚ) * (-(1 / (u : ℚ)))) := by
@@ -803,26 +781,21 @@ theorem swapping_sum_eq_delta_sum (inst : ABCInstance V C k) (W T : Finset C) :
         intro x hx
         simpa using hInner x hx
       simpa [Finset.sum_const, nsmul_eq_mul, mul_assoc, mul_left_comm, mul_comm] using this
-
     -- Finish the arithmetic: only the `(+1)` and `(-1)` blocks contribute.
     -- Rewrite card equalities and `u = a + b`, then match `delta_A`.
     -- 1. Establish inequalities to handle Nat subtraction casting to Rat
     have ha_le : a ≤ X.card := by
       rw [←hXyes_card]
       exact Finset.card_le_card (Finset.filter_subset _ _)
-
     have hc_le : c ≤ Y.card := by
       rw [←hYyes_card]
       exact Finset.card_le_card (Finset.filter_subset _ _)
-
     -- 2. Simplify, explicitly adding Nat.cast_sub to handle the subtraction
     simp [hYY, hNN, hIncSum, hDecSum, hXyes_card, hYyes_card, hXno_card, hYno_card,
       hu, delta_A, X, Y, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm,
       add_assoc, sub_eq_add_neg, Nat.cast_sub ha_le, Nat.cast_sub hc_le]
-
     -- 3. Solve the resulting Rational ring equality
     ring
-
   -- Finish: the computed delta is exactly `delta_voter`.
   rw [hDiff]
   -- unfold `delta_voter` to match `hMain`
@@ -855,7 +828,7 @@ lemma delta_sum_nonpos_of_local_pav (inst : ABCInstance V C k) (W T : Finset C)
 /--
 **Main Theorem**: Local PAV committees are in the core when k ≤ 7.
 -/
-theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
+theorem local_pav_in_core [Nonempty V] (inst : ABCInstance V C k) (W : Finset C)
     (hW : inst.is_local_pav_winner W) (hk : k ≤ 7) :
     inst.is_in_core W := by
   intro S T l hS_sub hT_sub hl ⟨h_large, hT_card⟩
@@ -872,7 +845,7 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
     delta_sum_nonpos_of_local_pav inst W T hW hT_sub
   classical
   have hW_card : W.card = k := hW.2.1
-  have hS_nonempty : S.Nonempty := l_large_nonempty inst S l hl h_large
+  have hS_nonempty : S.Nonempty := l_large_nonempty inst S l hl Fintype.card_pos h_large
   obtain ⟨i0, hi0S⟩ := hS_nonempty
   have hT_nonempty : T.Nonempty := by
     have h0 : inst.utility T i0 > 0 := by
@@ -886,7 +859,6 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
   have hT_size : 1 ≤ T.card := by
     have : 0 < T.card := card_pos.mpr hT_nonempty
     simpa using (Nat.succ_le_iff.2 this)
-
   -- From ℓ-large and `S ⊆ voters`, we get `l ≤ k` and hence `T.card ≤ k`.
   have hS_card_le : S.card ≤ inst.voters.card := card_le_card hS_sub
   have hn_pos : 0 < inst.voters.card := card_pos.mpr inst.voters_nonempty
@@ -899,7 +871,6 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
       simpa [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using this
     exact Nat.le_of_mul_le_mul_left hmul hn_pos
   have hT_le_k : T.card ≤ k := le_trans hT_card hl_le_k
-
   -- `T \\ W` is nonempty, hence `(W ∩ T).card < T.card`.
   have hTW_nonempty : (T \ W).Nonempty := by
     have hca0 : ((T \ W) ∩ inst.approves i0).card > 0 := by
@@ -921,13 +892,11 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
       have hyWT : y ∈ W ∩ T := by simpa [hEq] using hyT
       exact hyW (Finset.mem_inter.mp hyWT).1
     exact Finset.card_lt_card hss
-
   -- We now lower-bound the total sum of deltas using:
   -- - voters in S: δ_i > core_rhs
   -- - voters outside S: δ_i ≥ -|T \\ W|
   let tMinus : ℕ := (T \ W).card
   let rhs : ℚ := core_rhs k T.card tMinus
-
   have hDeltaS : ∀ i ∈ S, delta_voter inst W T i > rhs := by
     intro i hi
     have hi_pref : prefers inst i T W := h_prefers i hi
@@ -942,13 +911,11 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
         subst rhs
         simp [core_rhs, hT_eq, hk0]
       simpa [this] using hpos
-
   have hSumS : (∑ i ∈ S, rhs) < ∑ i ∈ S, delta_voter inst W T i := by
     refine Finset.sum_lt_sum ?_ ?_
     · intro i hi
       exact (hDeltaS i hi).le
     · exact ⟨i0, hi0S, hDeltaS i0 hi0S⟩
-
   have hSumComp : (∑ i ∈ inst.voters \ S, (-(tMinus : ℚ))) ≤
       ∑ i ∈ inst.voters \ S, delta_voter inst W T i := by
     refine Finset.sum_le_sum ?_
@@ -956,7 +923,6 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
     have := delta_voter_ge_neg inst W T i
     -- `-(tMinus : ℚ) ≤ δ_i`
     simpa [tMinus] using this
-
   have hSplit :
       (∑ i ∈ inst.voters, delta_voter inst W T i) =
         (∑ i ∈ S, delta_voter inst W T i) + (∑ i ∈ inst.voters \ S, delta_voter inst W T i) := by
@@ -964,7 +930,6 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
     have hUnion : S ∪ (inst.voters \ S) = inst.voters := union_sdiff_of_subset hS_sub
     -- `sum_union` gives a sum over `S ∪ (voters \\ S)`, so rewrite that union to `voters`.
     simpa [hUnion] using (Finset.sum_union hDisj (f := fun i => delta_voter inst W T i))
-
   have hTotalPos : (0 : ℚ) < ∑ i ∈ inst.voters, delta_voter inst W T i := by
     -- combine the S and complement estimates
     have hAdd :
@@ -980,7 +945,6 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
             ((inst.voters \ S).card : ℚ) * (-(tMinus : ℚ)) := by
         simp [Finset.sum_const, nsmul_eq_mul]
       have htminus_nonneg : (0 : ℚ) ≤ (tMinus : ℚ) := Nat.cast_nonneg _
-
       -- From ℓ-large and `T.card ≤ l`, we get `n * |T| ≤ |S| * k`.
       have hNat : inst.voters.card * T.card ≤ S.card * k := by
         have h1 : inst.voters.card * T.card ≤ inst.voters.card * l :=
@@ -994,33 +958,33 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
       have hTposQ : (0 : ℚ) < (T.card : ℚ) := by
         exact_mod_cast (card_pos.mpr hT_nonempty)
       have hTne : (T.card : ℚ) ≠ 0 := ne_of_gt hTposQ
-
       -- Turn `n * |T| ≤ |S| * k` into `n ≤ |S| * k / |T|`.
       have hn_le : (inst.voters.card : ℚ) ≤ (S.card : ℚ) * (k : ℚ) / T.card := by
         have hinv_nonneg : (0 : ℚ) ≤ (T.card : ℚ)⁻¹ := inv_nonneg.2 hTposQ.le
         have hRat' := mul_le_mul_of_nonneg_right hRat hinv_nonneg
         -- simplify `(n * t) * t⁻¹` and `(|S|*k) * t⁻¹`
         simpa [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm, hTne] using hRat'
-
       have hcoef_nonneg : (0 : ℚ) ≤ (S.card : ℚ) * (k : ℚ) / T.card - inst.voters.card := by
         linarith
-
       -- Express the constant lower bound as `tMinus * ((|S|*k/|T|) - n)`.
       have hSsub' : S.card ≤ inst.voters.card := hS_card_le
       have hcard_sdiff : ((inst.voters \ S).card : ℚ) = (inst.voters.card : ℚ) - S.card := by
-        have : (inst.voters \ S).card = inst.voters.card - S.card :=
+        have hnat : (inst.voters \ S).card = inst.voters.card - S.card :=
           card_sdiff_of_subset hS_sub
-        simpa [this, Nat.cast_sub hSsub'] using congrArg (fun n : ℕ => (n : ℚ)) this
-
+        rw [hnat]
+        simpa using (Nat.cast_sub hSsub' :
+          ((inst.voters.card - S.card : ℕ) : ℚ) = inst.voters.card - S.card)
       -- Now finish by arithmetic.
       subst rhs
+      have hcard_univ_sdiff : ((univ \ S).card : ℚ) = (inst.voters.card : ℚ) - S.card := by
+        simpa [ABCInstance.voters] using hcard_sdiff
       have :
           (S.card : ℚ) * core_rhs k T.card tMinus +
               ((inst.voters \ S).card : ℚ) * (-(tMinus : ℚ))
             =
           (tMinus : ℚ) * ((S.card : ℚ) * (k : ℚ) / T.card - inst.voters.card) := by
-        simp [core_rhs, hcard_sdiff, div_eq_mul_inv, sub_eq_add_neg, mul_assoc, mul_comm]
-        ring
+        simp [core_rhs, hcard_univ_sdiff, div_eq_mul_inv, sub_eq_add_neg, mul_assoc, mul_comm]
+        ring_nf
       -- `tMinus ≥ 0` and the coefficient is ≥ 0.
       rw [hS_const, hComp_const, this]
       exact mul_nonneg htminus_nonneg hcoef_nonneg
@@ -1031,13 +995,12 @@ theorem local_pav_in_core (inst : ABCInstance V C k) (W : Finset C)
     have : (0 : ℚ) < (∑ i ∈ S, delta_voter inst W T i) + (∑ i ∈ inst.voters \ S, delta_voter inst W T i) :=
       lt_of_le_of_lt hLeft hAdd
     simpa [hRHS] using this
-
   linarith
 
 /--
 **Corollary**: Global PAV winners are in the core when k ≤ 7.
 -/
-theorem pav_winner_in_core (inst : ABCInstance V C k) (W : Finset C)
+theorem pav_winner_in_core [Nonempty V] (inst : ABCInstance V C k) (W : Finset C)
     (hW : inst.is_pav_winner W) (hk : k ≤ 7) :
     inst.is_in_core W :=
   local_pav_in_core inst W (global_pav_is_local inst W hW) hk

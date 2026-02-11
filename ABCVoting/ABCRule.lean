@@ -4,7 +4,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C]
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
 
 -- ============================================================================
 -- ABC RULE TYPE
@@ -18,12 +18,11 @@ An ABC voting rule for committee size k is a structure with:
 
 The rule may return multiple committees (irresolute) or exactly one (resolute).
 -/
-structure ABCRule (V C : Type*) [DecidableEq V] [DecidableEq C] (k : ℕ) where
+structure ABCRule (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
+    (k : ℕ) where
   apply : ABCInstance V C k → Finset (Finset C)
   extensional : ∀ inst inst',
-    inst.voters = inst'.voters →
-    inst.candidates = inst'.candidates →
-    (∀ v ∈ inst.voters, inst.approves v = inst'.approves v) →
+    (∀ v : V, inst.approves v = inst'.approves v) →
     apply inst = apply inst'
 
 /--
@@ -133,7 +132,8 @@ lemma ABCRule.resolute_unique (f : ABCRule V C k)
 A resolute ABC rule can be viewed as a function returning a single committee.
 This is the "unwrapped" version that returns Finset C directly.
 -/
-def ResoluteABCRule (V C : Type*) [DecidableEq V] [DecidableEq C] (k : ℕ) :=
+def ResoluteABCRule (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
+    (k : ℕ) :=
   (inst : ABCInstance V C k) → Finset C
 
 /--
@@ -149,21 +149,17 @@ Requires a proof that the resolute rule is extensional.
 -/
 def ResoluteABCRule.toABCRule (f : ResoluteABCRule V C k)
     (hext : ∀ inst inst' : ABCInstance V C k,
-      inst.voters = inst'.voters →
-      inst.candidates = inst'.candidates →
-      (∀ v ∈ inst.voters, inst.approves v = inst'.approves v) →
+      (∀ v : V, inst.approves v = inst'.approves v) →
       f inst = f inst') : ABCRule V C k where
   apply inst := {f inst}
-  extensional := fun inst inst' hv hc ha => by simp [hext inst inst' hv hc ha]
+  extensional := fun inst inst' ha => by simp [hext inst inst' ha]
 
 /--
 A ResoluteABCRule converted to ABCRule is resolute.
 -/
 lemma ResoluteABCRule.toABCRule_isResolute (f : ResoluteABCRule V C k)
     (hext : ∀ inst inst' : ABCInstance V C k,
-      inst.voters = inst'.voters →
-      inst.candidates = inst'.candidates →
-      (∀ v ∈ inst.voters, inst.approves v = inst'.approves v) →
+      (∀ v : V, inst.approves v = inst'.approves v) →
       f inst = f inst') :
     (f.toABCRule hext).IsResolute := by
   intro inst
@@ -180,11 +176,9 @@ then the extracted committees are equal.
 lemma ABCRule.resolute_ballot_ext (f : ABCRule V C k)
     (inst inst' : ABCInstance V C k)
     (hres : f.IsResolute)
-    (hv : inst.voters = inst'.voters)
-    (hc : inst.candidates = inst'.candidates)
-    (ha : ∀ v ∈ inst.voters, inst.approves v = inst'.approves v) :
+    (ha : ∀ v : V, inst.approves v = inst'.approves v) :
     f.resolute_committee inst hres = f.resolute_committee inst' hres := by
-  have heq : f inst = f inst' := f.extensional inst inst' hv hc ha
+  have heq : f inst = f inst' := f.extensional inst inst' ha
   -- Both committees are the unique element of f inst = f inst'
   have h1 : f.resolute_committee inst hres ∈ f inst :=
     f.resolute_committee_mem inst hres

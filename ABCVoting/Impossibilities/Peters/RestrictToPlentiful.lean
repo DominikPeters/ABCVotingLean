@@ -10,7 +10,7 @@ open ABCInstance
 
 namespace Peters
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 /--
 Resolute strategyproofness restricted to *plentiful* instances.

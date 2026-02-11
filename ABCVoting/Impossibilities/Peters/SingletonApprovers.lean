@@ -23,7 +23,7 @@ the outcome cannot exclude c after this transformation.
 
 namespace Peters.SingletonApprovers
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- EXCLUSIVE SINGLETON CONDITION
@@ -70,17 +70,9 @@ def to_party_list (inst : ABCInstance V C k) (c : C)
     (_hm : inst.candidates.card ≥ 2) -- Need at least 2 candidates for proper ballots
     (_hexcl : is_exclusive_singleton inst c) :
     ABCInstance V C k where
-  voters := inst.voters
-  candidates := inst.candidates
   approves := fun v =>
     if inst.approves v = {c} then {c}
     else inst.candidates \ {c}
-  approves_subset := by
-    intro v _
-    by_cases h : inst.approves v = {c}
-    · simp [h, Finset.singleton_subset_iff, hc]
-    · simp [h, Finset.sdiff_subset]
-  voters_nonempty := inst.voters_nonempty
   k_pos := inst.k_pos
   k_le_m := inst.k_le_m
 
@@ -180,17 +172,9 @@ def profile_with_switched (inst : ABCInstance V C k) (c : C)
     (_hm : inst.candidates.card ≥ 2)
     (S : Finset V) :
     ABCInstance V C k where
-  voters := inst.voters
-  candidates := inst.candidates
   approves := fun v =>
     if v ∈ S then inst.candidates \ {c}
     else inst.approves v
-  approves_subset := by
-    intro v hv
-    by_cases h : v ∈ S
-    · simp [h, Finset.sdiff_subset]
-    · simp [h, inst.approves_subset v hv]
-  voters_nonempty := inst.voters_nonempty
   k_pos := inst.k_pos
   k_le_m := inst.k_le_m
 
@@ -269,8 +253,9 @@ lemma profile_with_switched_plentiful (inst : ABCInstance V C k) (c : C)
           (inst.candidates \ {c}).card
               = inst.candidates.card - ({c} : Finset C).card := by
                   rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hc_sub]
-          _ = (k + 1) - 1 := by simp [hm_card, Finset.card_singleton]
-          _ = k := by simp
+          _ = inst.candidates.card - 1 := by simp [Finset.card_singleton]
+          _ = (k + 1) - 1 := by omega
+          _ = k := by omega
       simpa [hv_ballot, h_card_sdiff_eq_k]
     have hv_in_switched : v ∈ (profile_with_switched inst c hc hm_ge_2 S).voters := by
       simp [profile_with_switched, hv_voters]
@@ -414,7 +399,7 @@ lemma c_in_committee_induction_step
         have h1 : v ∈ S ↔ v ∈ S.erase i := by simp [Finset.mem_erase, hvi]
         simp only [h1]
     have h_same_committee : f.resolute_committee P_S hres = f.resolute_committee P_Si hres :=
-      ABCRule.resolute_ballot_ext f P_S P_Si hres rfl rfl (fun v _ => congrFun h_same_approves v)
+      ABCRule.resolute_ballot_ext f P_S P_Si hres (fun v => congrFun h_same_approves v)
     rw [← h_same_committee]
     exact hc_in_S
 
@@ -543,13 +528,14 @@ theorem singleton_approvers_elected {k : ℕ}
   have h_same : ∀ v ∈ inst.voters,
       (profile_with_switched inst c hc hm_ge_2 S).approves v = P'.approves v :=
     fun v hv => profile_with_switched_all inst c hc hm_ge_2 hexcl v hv
+  have h_same_all : ∀ v : V,
+      (profile_with_switched inst c hc hm_ge_2 S).approves v = P'.approves v := by
+    intro v
+    exact h_same v (by simp)
 
   have h_committee_eq : f.resolute_committee (profile_with_switched inst c hc hm_ge_2 S) hres =
       f.resolute_committee P' hres := by
-    apply ABCRule.resolute_ballot_ext
-    · rfl
-    · rfl
-    · exact h_same
+    exact ABCRule.resolute_ballot_ext f _ _ hres h_same_all
 
   -- So c ∈ f(profile_with_switched S)
   have hc_in_S : c ∈ f.resolute_committee (profile_with_switched inst c hc hm_ge_2 S) hres := by
@@ -570,12 +556,13 @@ theorem singleton_approvers_elected {k : ℕ}
         rw [hT_empty] at hc_in_T
         have h_approves_eq : (profile_with_switched inst c hc hm_ge_2 ∅).approves = inst.approves :=
           profile_with_switched_empty inst c hc hm_ge_2
+        have h_approves_eq_all : ∀ v : V,
+            (profile_with_switched inst c hc hm_ge_2 ∅).approves v = inst.approves v := by
+          intro v
+          exact congrFun h_approves_eq v
         have h_comm_eq : f.resolute_committee (profile_with_switched inst c hc hm_ge_2 ∅) hres =
             f.resolute_committee inst hres := by
-          apply ABCRule.resolute_ballot_ext
-          · rfl
-          · rfl
-          · intro v _; exact congrFun h_approves_eq v
+          exact ABCRule.resolute_ballot_ext f _ _ hres h_approves_eq_all
         rw [h_comm_eq] at hc_in_T
         exact hc_in_T
       · -- Inductive case: T ≠ ∅, pick some i ∈ T

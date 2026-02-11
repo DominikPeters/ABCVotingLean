@@ -30,7 +30,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- BASIC DEFINITIONS
@@ -81,7 +81,7 @@ Key properties:
 4. selected_s is minimal among remaining candidates
 5. Loads evolve correctly: supporters get load selected_s, others unchanged
 -/
-structure SeqPhragmenRound (V C : Type*) [DecidableEq V] [DecidableEq C]
+structure SeqPhragmenRound (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     (inst : ABCInstance V C k) where
   /-- Voter loads at the start of this round -/
   start_loads : V → ℚ
@@ -148,7 +148,7 @@ This captures a complete execution trace of the algorithm, including:
 The witness structure allows us to define seq-Phragmén outcomes and prove
 properties without implementing the algorithm directly.
 -/
-structure SeqPhragmenWitness (V C : Type*) [DecidableEq V] [DecidableEq C]
+structure SeqPhragmenWitness (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     (inst : ABCInstance V C k) where
   /-- Number of rounds (= committee size) -/
   num_rounds : ℕ

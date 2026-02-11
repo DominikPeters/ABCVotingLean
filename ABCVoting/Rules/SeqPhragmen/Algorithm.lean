@@ -31,7 +31,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] [LinearOrder V] [LinearOrder C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] [LinearOrder V] [LinearOrder C] {k : ℕ}
 
 -- ============================================================================
 -- COMPUTING s-VALUE FOR A CANDIDATE
@@ -71,7 +71,7 @@ def s_value_rat (s : ℚ × ℕ) : ℚ :=
 /--
 State of the Sequential Phragmén algorithm during execution.
 -/
-structure SeqPhragmenState (V C : Type*) [DecidableEq V] [DecidableEq C] (k : ℕ)
+structure SeqPhragmenState (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] (k : ℕ)
     (inst : ABCInstance V C k) where
   /-- Current loads for each voter -/
   loads : V → ℚ
@@ -1103,11 +1103,7 @@ lemma test_approves_subset (v : V) (_ : v ∈ (univ : Finset V)) :
     test_approves v ⊆ (univ : Finset C) := subset_univ _
 
 def test_inst : ABCInstance V C 3 where
-  voters := univ
-  candidates := univ
   approves := test_approves
-  approves_subset := test_approves_subset
-  voters_nonempty := ⟨0, mem_univ _⟩
   k_pos := by norm_num
   k_le_m := by simp [Fintype.card_fin]
 

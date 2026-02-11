@@ -19,7 +19,7 @@ m candidates.
 
 namespace Peters.InductionM
 
-variable {V : Type*} [DecidableEq V] {k : ℕ}
+variable {V : Type*} [Fintype V] [DecidableEq V] {k : ℕ}
 
 -- ============================================================================
 -- CANDIDATE EMBEDDING
@@ -62,20 +62,13 @@ by adding a dummy candidate that no voter approves.
 -/
 def extend_candidates (m : ℕ) (inst : ABCInstance V (Fin m) k) :
     ABCInstance V (Fin (m + 1)) k where
-  voters := inst.voters
-  candidates := Finset.univ
   approves := fun v => (inst.approves v).map ⟨embed_candidate m, embed_candidate_injective m⟩
-  approves_subset := by
-    intro v _
-    exact Finset.subset_univ _
-  voters_nonempty := inst.voters_nonempty
   k_pos := inst.k_pos
   k_le_m := by
-    have h1 : inst.candidates.card ≤ m := by
-      simpa using (Finset.card_le_univ inst.candidates)
-    have h2 : inst.candidates.card ≤ m + 1 := le_trans h1 (Nat.le_succ m)
-    have : k ≤ m + 1 := le_trans inst.k_le_m h2
-    simpa [Finset.card_fin] using this
+    have hk_m : k ≤ m := by
+      simpa [Fintype.card_fin] using inst.k_le_m
+    have hk_succ : k ≤ m + 1 := le_trans hk_m (Nat.le_succ m)
+    simpa [Fintype.card_fin] using hk_succ
 
 /--
 The dummy candidate is unapproved in the extended instance.
@@ -181,8 +174,7 @@ lemma plentiful_extend_candidates (m : ℕ) (inst : ABCInstance V (Fin m) k) :
       inst.approvedCandidates.map emb ⊆ (extend_candidates m inst).approvedCandidates := by
     intro x hx
     rcases Finset.mem_map.1 hx with ⟨c, hc, rfl⟩
-    rcases (by
-        simpa [ABCInstance.approvedCandidates] using hc) with ⟨v, hv, hcv⟩
+    rcases Finset.mem_biUnion.mp hc with ⟨v, hv, hcv⟩
     have hex :
         ∃ a ∈ inst.voters,
           embed_candidate m c ∈ (inst.approves a).map emb := by
@@ -283,18 +275,15 @@ noncomputable def induced_rule (m : ℕ) {k : ℕ} (f : ABCRule V (Fin (m + 1)) 
     fun inst =>
       project_committee m (f.resolute_committee (extend_candidates m inst) hres)
   refine g.toABCRule ?_
-  intro inst inst' hv hc ha
+  intro inst inst' ha
   -- Compare the extended instances, then use extensionality of f.
   have hcomm :
       f.resolute_committee (extend_candidates m inst) hres =
         f.resolute_committee (extend_candidates m inst') hres := by
     apply ABCRule.resolute_ballot_ext (f := f)
       (inst := extend_candidates m inst) (inst' := extend_candidates m inst') (hres := hres)
-    · simpa [extend_candidates] using hv
-    · simp [extend_candidates]
-    · intro v hvv
-      have := ha v (by simpa [extend_candidates] using hvv)
-      simp [extend_candidates, this]
+    intro v
+    simpa [extend_candidates, ha v]
   simp [g, hcomm]
 
 -- ============================================================================
@@ -319,7 +308,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
       f'.SatisfiesProportionality ∧
       Peters.SatisfiesResoluteStrategyproofnessOnPlentiful f' := by
   classical
-  let f' : ABCRule (Fin n) (Fin m) k := induced_rule (V := Fin n) (k := k) m f hres
+  let f' : ABCRule (Fin n) (Fin m) k := induced_rule (m := m) (k := k) f hres
   have hres' : f'.IsResolute := by
     intro inst
     simp [f', induced_rule, ResoluteABCRule.toABCRule]
@@ -339,7 +328,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
           (Finset.singleton_nonempty (f'.resolute_committee inst hres'))
     -- cardinality and subset
     have hpl_ext : (extend_candidates m inst).plentiful :=
-      plentiful_extend_candidates (V := Fin n) (k := k) (m := m) inst hpl
+      plentiful_extend_candidates (m := m) inst hpl
     have hW_ext_mem := f.resolute_committee_mem (extend_candidates m inst) hres
     have hWF_ext := hwf (extend_candidates m inst) hpl_ext
     have hcard_ext : (f.resolute_committee (extend_candidates m inst) hres).card = k := by
@@ -349,7 +338,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
         dummy_candidate m ∉ f.resolute_committee (extend_candidates m inst) hres := by
       refine ABCRule.unapproved_not_in_resolute (f := f) (hres := hres) (heff := heff)
         (inst := extend_candidates m inst) (c := dummy_candidate m) hpl_ext
-        (dummy_unapproved (V := Fin n) (k := k) (m := m) inst)
+        (dummy_unapproved (m := m) inst)
     let emb : Fin m ↪ Fin (m + 1) := ⟨embed_candidate m, embed_candidate_injective m⟩
     have hmap :
         (project_committee m (f.resolute_committee (extend_candidates m inst) hres)).map emb =
@@ -404,7 +393,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
       simpa [f', induced_rule, ResoluteABCRule.toABCRule] using hW
     subst hW'
     have hpl_ext : (extend_candidates m inst).plentiful :=
-      plentiful_extend_candidates (V := Fin n) (k := k) (m := m) inst hpl
+      plentiful_extend_candidates (m := m) inst hpl
     have hc_ext :
         embed_candidate m c ∈ f.resolute_committee (extend_candidates m inst) hres := by
       exact (mem_project_committee_iff (m := m)
@@ -414,7 +403,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
     intro hunapp
     have hunapp_ext :
         (extend_candidates m inst).is_unapproved (embed_candidate m c) :=
-      (is_unapproved_embed_iff (V := Fin n) (k := k) (m := m) inst c).2 hunapp
+      (is_unapproved_embed_iff (m := m) inst c).2 hunapp
     -- Contradiction with weak efficiency of f on the plentiful extended instance.
     exact (heff (extend_candidates m inst) hpl_ext
       (f.resolute_committee (extend_candidates m inst) hres)
@@ -428,7 +417,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
       simpa [f', induced_rule, ResoluteABCRule.toABCRule] using hW
     subst hW'
     have hpl_ext : (extend_candidates m inst).is_party_list :=
-      extend_candidates_party_list (V := Fin n) (k := k) (m := m) inst hpl
+      extend_candidates_party_list (m := m) inst hpl
     have hcand_ext : embed_candidate m c ∈ (extend_candidates m inst).candidates := by
       simp [extend_candidates]
     have hquota_ext :
@@ -438,7 +427,7 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
       have hs :
           (extend_candidates m inst).singleton_party_size (embed_candidate m c) =
             inst.singleton_party_size c :=
-        singleton_party_size_extend_candidates (V := Fin n) (k := k) (m := m) inst c
+        singleton_party_size_extend_candidates (m := m) inst c
       have hv : (extend_candidates m inst).voters.card = inst.voters.card := by
         simp [extend_candidates]
       simpa [hs, hv] using hquota
@@ -476,20 +465,20 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
       simpa [hcomm_inst, hcomm_inst'] using hgain
     -- Extend plentifulness and exclude the dummy by weak efficiency.
     have hpl_ext : (extend_candidates m inst).plentiful :=
-      plentiful_extend_candidates (V := Fin n) (k := k) (m := m) inst hpl
+      plentiful_extend_candidates (m := m) inst hpl
     have hpl'_ext : (extend_candidates m inst').plentiful :=
-      plentiful_extend_candidates (V := Fin n) (k := k) (m := m) inst' hpl'
+      plentiful_extend_candidates (m := m) inst' hpl'
     have hdummy :
         dummy_candidate m ∉ f.resolute_committee (extend_candidates m inst) hres := by
       refine ABCRule.unapproved_not_in_resolute (f := f) (hres := hres) (heff := heff)
         (inst := extend_candidates m inst) (c := dummy_candidate m) hpl_ext
-        (dummy_unapproved (V := Fin n) (k := k) (m := m) inst)
+        (dummy_unapproved (m := m) inst)
     have hdummy' :
         dummy_candidate m ∉ f.resolute_committee (extend_candidates m inst') hres := by
       refine ABCRule.unapproved_not_in_resolute (f := f) (hres := hres) (heff := heff)
         (inst := extend_candidates m inst')
         (c := dummy_candidate m) hpl'_ext
-        (dummy_unapproved (V := Fin n) (k := k) (m := m) inst')
+        (dummy_unapproved (m := m) inst')
     -- Map the strict improvement through the embedding.
     have hgain_map :
         ((project_committee m (f.resolute_committee (extend_candidates m inst) hres) ∩

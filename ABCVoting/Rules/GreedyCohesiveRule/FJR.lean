@@ -36,7 +36,8 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
+    [Nonempty V] {k : ℕ}
 
 -- ============================================================================
 -- KEY LEMMA: UTILITY MONOTONICITY
@@ -100,7 +101,7 @@ theorem gcr_satisfies_fjr {inst : ABCInstance V C k} (w : GCRWitness V C inst) :
   -- h_no_rep : ∀ i ∈ S, (w.final_committee ∩ inst.approves i).card < β
 
   -- S is nonempty (since it's l-large with l ≥ 1)
-  have hS_nonempty : S.Nonempty := l_large_nonempty inst S l hl_pos h_large
+  have hS_nonempty : S.Nonempty := l_large_nonempty inst S l hl_pos Fintype.card_pos h_large
   have hT_nonempty : T.Nonempty := by
     obtain ⟨i, hi⟩ := hS_nonempty
     have h_card : (inst.approves i ∩ T).card ≥ β := h_approves i hi

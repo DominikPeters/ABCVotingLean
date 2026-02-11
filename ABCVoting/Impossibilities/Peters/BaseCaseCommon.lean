@@ -26,13 +26,11 @@ def allVoters : Finset V := univ
 abbrev Profile := V → Finset C
 
 def mkInstance (P : Profile) (h_proper : ∀ v : V, P v ⊂ allCandidates) : ABCInstance V C k where
-  voters := allVoters
-  candidates := allCandidates
   approves := P
-  approves_subset := fun v _ => (h_proper v).subset
-  voters_nonempty := by simp [allVoters]
   k_pos := by decide
-  k_le_m := by simp [allCandidates]; decide
+  k_le_m := by
+    have : k ≤ Fintype.card C := by decide
+    simpa [k] using this
 
 noncomputable def W (f : ABCRule V C k) (hres : f.IsResolute) (P : Profile)
     (h_proper : ∀ v : V, P v ⊂ allCandidates) : Finset C :=

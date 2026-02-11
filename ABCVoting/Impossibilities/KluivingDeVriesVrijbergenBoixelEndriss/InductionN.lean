@@ -55,9 +55,7 @@ lemma dominates_expand_voters (k q : ℕ) (hq : 0 < q)
       -- pick the 0-th copy of v
       let v' : Fin (q * k) := finProdFinEquiv (⟨0, hq⟩, v)
       have hv' : v' ∈ (expand_voters k q hq inst).voters := by
-        refine Finset.mem_image.mpr ?_
-        refine ⟨(⟨0, hq⟩, v), ?_, rfl⟩
-        simp [Finset.mem_product, hv]
+        simp [ABCInstance.voters]
       have hbv' : b ∈ (expand_voters k q hq inst).approves v' := by
         simpa [approves_expand_voters, v'] using hbv
       have hav' : a ∈ (expand_voters k q hq inst).approves v' := hdom.1 v' hv' hbv'
@@ -83,9 +81,7 @@ lemma dominates_expand_voters (k q : ℕ) (hq : 0 < q)
     · rcases hdom.2 with ⟨v, hv, hav, hbv⟩
       let v' : Fin (q * k) := finProdFinEquiv (⟨0, hq⟩, v)
       have hv' : v' ∈ (expand_voters k q hq inst).voters := by
-        refine Finset.mem_image.mpr ?_
-        refine ⟨(⟨0, hq⟩, v), ?_, rfl⟩
-        simp [Finset.mem_product, hv]
+        simp [ABCInstance.voters]
       have hav' : a ∈ (expand_voters k q hq inst).approves v' := by
         simpa [approves_expand_voters, v'] using hav
       have hbv' : b ∉ (expand_voters k q hq inst).approves v' := by

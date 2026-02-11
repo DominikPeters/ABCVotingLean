@@ -6,7 +6,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] [Nonempty V] {k : ℕ}
 
 -- ============================================================================
 -- PAV SATISFIES DISJOINT CORE
@@ -178,7 +178,7 @@ theorem pav_winner_in_disjoint_core (inst : ABCInstance V C k) (W : Finset C)
   by_cases hT_empty : T = ∅
   · -- If T is empty, then |T ∩ A_i| = 0 for all i, but we need |T ∩ A_i| > |W ∩ A_i| ≥ 0
     simp only [hT_empty, empty_inter, card_empty, not_lt_zero'] at h_neg
-    obtain ⟨i, hi⟩ := l_large_nonempty inst S l hl_pos h_large
+    obtain ⟨i, hi⟩ := l_large_nonempty inst S l hl_pos Fintype.card_pos h_large
     exact h_neg i hi
 
   have hT_nonempty : T.Nonempty := nonempty_iff_ne_empty.mpr hT_empty

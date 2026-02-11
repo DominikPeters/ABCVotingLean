@@ -4,7 +4,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [DecidableEq V] [DecidableEq C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
 -- ============================================================================
 -- WEAK COHESIVENESS
@@ -33,7 +33,7 @@ def is_weakly_cohesive (inst : ABCInstance V C k) (S : Finset V) (T : Finset C) 
 A weakly cohesive witness relative to a current committee W and active voters.
 This records a valid (β, S, T) triple that can be used in a GCR step.
 -/
-structure WeaklyCohesiveWitness (V C : Type*) [DecidableEq V] [DecidableEq C]
+structure WeaklyCohesiveWitness (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     {k : ℕ} (inst : ABCInstance V C k) (W : Finset C) (active : Finset V) where
   S : Finset V
   T : Finset C
@@ -65,7 +65,7 @@ The step satisfies:
 3. S is weakly (β, T)-cohesive
 4. β is maximal among all valid (β', S', T') triples
 -/
-structure GCRStep (V C : Type*) [DecidableEq V] [DecidableEq C]
+structure GCRStep (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     {k : ℕ} (inst : ABCInstance V C k) where
   -- State before this step
   committee_before : Finset C
@@ -124,7 +124,7 @@ This captures the full execution trace of the algorithm:
 - Proper linking between steps (output of step t is input to step t+1)
 - Termination condition: no more valid (β, S, T) triples exist
 -/
-structure GCRWitness (V C : Type*) [DecidableEq V] [DecidableEq C]
+structure GCRWitness (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     {k : ℕ} (inst : ABCInstance V C k) where
   -- Number of steps
   num_steps : ℕ
