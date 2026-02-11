@@ -31,16 +31,23 @@ The original paper we are formalizing is available at `papers/thiele-characteriz
   fixed-candidate-set ballot-count invariance hypothesis `Rule.BallotCountInvariant f cand`.
 - `RationalCone.lean`: Rational/real feasibility transfer via Farkas, giving
   rational nonnegative witnesses whenever real ones exist.
-- `Hyperplane.lean`: Winner regions with fixed candidate set and `gHat`-based
-  regions, their real closures, and separation of points from closed convex
-  sets. Adds the ballot-space submodule and the open-open separation setup for
-  hyperplane arguments (`winnerRegionRealHatC_sub_*`,
-  `winnerRegionRealHatC_sub_separating_of_nonimposing`), plus rational-density scaffolding
-  in the ballot submodule (`ratCoord`/`realCoord`, `ratBallotSet`/`realBallotSet`,
+- `HyperplaneInfrastructure.lean`: Winner regions with fixed candidate set and
+  `gHat`-based regions, their real closures, rational-density scaffolding in the
+  ballot submodule (`ratCoord`/`realCoord`, `ratBallotSet`/`realBallotSet`,
   `closure_ratBallotSet`, `exists_ratVector_of_mem_ratBallotSet`,
   `exists_ratBallot_in_open_submodule`) and coverage/nonemptiness lemmas
   (`ratBallotSet_subset_union_realHatC`, `realBallotSet_subset_union_realHatC`,
   `winnerRegionRealHatC_sub_union_univ`, `exists_winnerRegionRealHatC_sub_nonempty_interior`).
+- `HyperplaneSeparation.lean`: Ballot-space submodule, closed/convex/interior
+  scaling lemmas (`winnerRegionRealHatC_sub_*`), open-open separation setup
+  (`winnerRegionRealHatC_sub_separating_of_nonimposing`), and the first hyperplane
+  lemmas (`jointHyperplane`, `jointPolyhedron`, `jointEasySymmetry`).
+- `Hyperplane.lean`: Convenience re-export of the infrastructure + separation
+  files.
+- `SymmetricHyperplanes.lean`: Symmetrized hyperplane construction on top of
+  `jointHyperplane`/`jointPolyhedron` (antisymmetrization of separators and the
+  resulting polyhedral characterization). The permutation-equivariance clause
+  of the paper lemma is still pending.
 
 ## Paper mapping (current progress)
 
@@ -60,23 +67,20 @@ The original paper we are formalizing is available at `papers/thiele-characteriz
   and uses `Rule.BallotCountInvariant.image` to derive it for `cand.image τ`
   under neutrality.
 - Hyperplane prelude (closed winner regions + separation of points from closed
-  convex sets): formalized in `Hyperplane.lean` (`winnerRegionRealHatC`,
+  convex sets): formalized in `HyperplaneInfrastructure.lean` (`winnerRegionRealHatC`,
   `winnerRegionRealHatC_sep_point`, `winnerRegionHatC_neutral`).
 - Rational feasibility bridge (real witnesses imply rational witnesses):
-  formalized in `RationalCone.lean` and used in `Hyperplane.lean` for convex-hull
+  formalized in `RationalCone.lean` and used in `HyperplaneInfrastructure.lean` for convex-hull
   coefficient transfer.
 - Hyperplane argument setup in the ballot-space submodule: `ballotSubmodule`,
   `winnerRegionRealHatC_sub_*` (closed/convex/interior scaling) and the separation
   glue lemma `winnerRegionRealHatC_sub_separating_of_nonimposing` (derives a
   separating functional directly from the axioms/non-imposing hypotheses), plus
-  rational-density and coverage
-  lemmas for the ballot submodule (see above).
+  rational-density and coverage lemmas for the ballot submodule (see above).
 
-Not yet formalized: hyperplane lemmas
-`jointHyperplane`/`jointPolyhedron`/`jointEasySymmetry`/`hyperplanes` (in
-particular, the disjointness/nonemptiness of interiors and symmetry arguments,
-including propagating nonempty interiors to all committees),
-Lemma `s1`, and subsequent Thiele/BSWAV proof steps.
+Not yet formalized: the permutation-equivariance clause (item (3)) of the
+hyperplane lemma `hyperplanes` (symmetry/averaging construction). Lemma `s1`
+and subsequent Thiele/BSWAV proof steps also remain.
 
 Open design point (BCI vs. anonymity): `Profile` uses a total function
 `approves : V → Finset C`, but the axioms only constrain it on voters
