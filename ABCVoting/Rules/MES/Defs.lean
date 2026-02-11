@@ -198,18 +198,21 @@ def is_mes_outcome (inst : ABCInstance V C k) (W : Finset C) : Prop :=
 -- BASIC LEMMAS ABOUT MES ROUNDS
 -- ============================================================================
 
+omit [DecidableEq V] in
 /--
 Payment is non-negative: min(ρ, budget) ≥ 0 when both ρ and budget are non-negative.
 -/
 lemma payment_nonneg (budgets : V → ℚ) (i : V) (ρ : ℚ) (hρ : 0 ≤ ρ) (hb : 0 ≤ budgets i) :
     0 ≤ min ρ (budgets i) := le_min hρ hb
 
+omit [DecidableEq V] in
 /--
 Payment is at most the budget: min(ρ, budget) ≤ budget.
 -/
 lemma payment_le_budget (budgets : V → ℚ) (i : V) (ρ : ℚ) :
     min ρ (budgets i) ≤ budgets i := min_le_right ρ (budgets i)
 
+omit [DecidableEq V] in
 /--
 Payment is at most ρ: min(ρ, budget) ≤ ρ.
 -/

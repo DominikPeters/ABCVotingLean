@@ -536,8 +536,7 @@ lemma chain_instance_step_variant (k q : ℕ) (hq : 0 < q)
           -- Then v = finProdFinEquiv (⟨t, ht⟩, i) = voter_t
           have hp1 : p.1 = ⟨t, ht⟩ := by
             ext
-            simp only [Fin.val_mk]
-            exact heq
+            simpa using heq
           have hv_eq : v = voter_t := by
             have hp_eq : p = (⟨t, ht⟩, i) := Prod.ext hp1 h
             calc v = finProdFinEquiv (finProdFinEquiv.symm v) :=
@@ -698,7 +697,7 @@ theorem induction_n (k q : ℕ)
 
       rcases hX_eq with ⟨x, hX_eq_def⟩
       rcases hY_eq with ⟨y, hY_eq_def⟩
-      show C_t1 ∩ A ⊃ C_t ∩ A
+      change C_t1 ∩ A ⊃ C_t ∩ A
       rw [hX_eq_def, hY_eq_def]
 
       have h_contra' : #(A.erase x) < #(A.erase y) := by

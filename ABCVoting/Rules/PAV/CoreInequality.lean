@@ -132,8 +132,11 @@ theorem core_ineq_k2_t1 :
   -- W_cap_T = 0, so W_minus_T = 2, T_minus_W = 1
   -- a ≤ 2, b ≤ 0 (so b = 0), c ≤ 1, c > a
   -- Since c ≤ 1 and c > a ≥ 0, we have c = 1 and a = 0
-  interval_cases a <;> interval_cases b <;> interval_cases c <;>
-  simp_all only [core_ineq_holds, delta_A, core_rhs] <;> norm_num
+  interval_cases a
+  all_goals
+    interval_cases b
+    interval_cases c
+    try (simp_all only [core_ineq_holds, delta_A, core_rhs]; norm_num)
 
 -- k=3, T_size ∈ {1, 2}
 theorem core_ineq_k3 :
@@ -211,9 +214,12 @@ theorem core_ineq_k7_t1 :
     core_ineq_holds 7 1 W_cap_T a b c := by
   intro W_cap_T a b c hWT ha hb hc hpref
   simp only [core_ineq_holds, delta_A, core_rhs]
-  interval_cases W_cap_T <;>
-  interval_cases a <;> interval_cases b <;> interval_cases c <;>
-  simp_all <;> norm_num
+  interval_cases W_cap_T
+  interval_cases a
+  all_goals
+    interval_cases b
+    interval_cases c
+    try simp_all
 
 theorem core_ineq_k7_t2 :
     ∀ W_cap_T a b c : ℕ,
