@@ -41,7 +41,7 @@ lemma sum_separating (cand : Finset C) {ι : Type*} (s : Finset ι)
       exact Finset.sum_nonpos hneg'
     simpa using hsum
 
-lemma hyperplanes (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
+lemma hyperplanes (f : Rule C) (k : ℕ) (cand : Finset C)
     (hne : (ballotSpaceC cand).Nonempty) (hanon : Rule.Anonymous f) (hcons : Rule.Consistent f)
     (hneu : Rule.Neutral f) (hbc : Rule.BallotCountInvariant f cand) (hwf : Rule.WellFormed f k)
     (hnon : Rule.NonImposing f cand k) :
@@ -105,8 +105,7 @@ lemma hyperplanes (f : Rule ℕ C) (k : ℕ) (cand : Finset C)
         have hEq : u0 W1 W2 = u0 W2 W1 := sub_eq_zero.mp hzero'
         rcases
             (winnerRegionRealHatC_sub_interior_nonempty (f := f) (k := k) (cand := cand)
-              (W := W1) (hne := hne) (hwf := hwf) (hanon := hanon) (hcons := hcons)
-              (hneu := hneu) (hbc := hbc) hW1) with
+              (W := W1) (hne := hne) (hwf := hwf) (hneu := hneu) (hbc := hbc) hW1) with
           ⟨x, hx⟩
         have hx' :
             x ∈ interior {v : ballotSubmodule cand | 0 ≤ u0 W1 W2 v} := by
