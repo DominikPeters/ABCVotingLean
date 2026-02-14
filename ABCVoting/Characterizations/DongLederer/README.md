@@ -42,9 +42,9 @@ The original paper we are formalizing is available at `papers/thiele-characteriz
 - `Hyperplane.lean`: Convenience re-export of the infrastructure + separation
   files.
 - `SymmetricHyperplanes.lean`: Symmetrized hyperplane construction on top of
-  `jointHyperplane`/`jointPolyhedron` (antisymmetrization of separators and the
-  resulting polyhedral characterization). The permutation-equivariance clause
-  of the paper lemma is still pending.
+  `jointHyperplane`/`jointPolyhedron` (antisymmetrization + averaging of
+  separators, nonzero witnesses, and lifted-permutation equivariance), together
+  with the resulting polyhedral characterization wrappers.
 
 ## Paper mapping (current progress)
 
@@ -70,10 +70,12 @@ The original paper we are formalizing is available at `papers/thiele-characteriz
   glue lemma `winnerRegionRealHatC_sub_separating_of_nonimposing` (derives a
   separating functional directly from the axioms/non-imposing hypotheses), plus
   rational-density and coverage lemmas for the ballot submodule (see above).
+- Hyperplane symmetry/averaging step (`hyperplanes`, claims (2) and (3) style
+  structure): formalized in `SymmetricHyperplanes.lean` via averaged separators
+  with nonzero witnesses, antisymmetry, and lifted-permutation equivariance
+  (`hyperplanes_averaged_sep_antisym`, `hyperplanes_with_lift_equivariance`).
 
-Not yet formalized: the permutation-equivariance clause (item (3)) of the
-hyperplane lemma `hyperplanes` (symmetry/averaging construction). Lemma `s1`
-and subsequent Thiele/BSWAV proof steps also remain.
+Not yet formalized: Lemma `s1` and subsequent Thiele/BSWAV proof steps.
 
 Current design choice: keep `Rule.BallotCountInvariant f cand` explicit for the
 fixed-candidate extension layer.
