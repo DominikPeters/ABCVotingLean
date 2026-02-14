@@ -44,7 +44,8 @@ The original paper we are formalizing is available at `papers/thiele-characteriz
 - `SymmetricHyperplanes.lean`: Symmetrized hyperplane construction on top of
   `jointHyperplane`/`jointPolyhedron` (antisymmetrization + averaging of
   separators, nonzero witnesses, and lifted-permutation equivariance), together
-  with the resulting polyhedral characterization wrappers.
+  with the resulting polyhedral characterization wrappers and `s1`-prep
+  permutation/cardinality helper lemmas.
 
 ## Paper mapping (current progress)
 
@@ -73,9 +74,52 @@ The original paper we are formalizing is available at `papers/thiele-characteriz
 - Hyperplane symmetry/averaging step (`hyperplanes`, claims (2) and (3) style
   structure): formalized in `SymmetricHyperplanes.lean` via averaged separators
   with nonzero witnesses, antisymmetry, and lifted-permutation equivariance
-  (`hyperplanes_averaged_sep_antisym`, `hyperplanes_with_lift_equivariance`).
+  (`hyperplanes_averaged_sep_antisym`, `hyperplanes_with_lift_equivariance`),
+  plus evaluation-form and ballot-basis equivariance helpers for the `s1` phase
+  (`lift_equivariance_apply`, `lift_equivariance_apply_ballotUnit`,
+  `hyperplanes_with_lift_equivariance_eval`,
+  `hyperplanes_with_lift_equivariance_ballotUnit`,
+  `hyperplanes_with_lift_ballotUnit_structure`,
+  `hyperplanes_with_lift_ballotUnit_orbit_invariance`,
+  `hyperplanes_with_lift_ballotUnit_stabilizer`,
+  `hyperplanes_with_lift_ballotUnit_block_count_invariance`,
+  `hyperplanes_with_lift_ballotUnit_offdiag_count_invariance`) and
+  an explicit orbit relation on triples (`S1Orbit`, with `refl/symm/trans`) and
+  committee-pair cardinality bridge lemmas
+  (`card_sdiff_eq_of_mem_CommitteesC`,
+  `card_inter_eq_of_mem_CommitteesC_card_sdiff_eq`), plus a block-count-to-orbit
+  stabilizer bridge toward `s1`
+  (`S1Orbit_stabilizer_step_of_block`,
+  `S1Orbit_stabilizer_of_block_card_eq`) and the supporting finite-permutation
+  infrastructure (`exists_perm_map_inside`,
+  `exists_liftCandPerm_of_fix_outside`, `S1Orbit_of_perm_fix_outside`), as well
+  as the off-diagonal count reduction lemmas
+  (`card_inter_W1_decomp`, `card_inter_W2_decomp`,
+  `card_inter_union_add_card_inter`, `card_inter_outside_formula`,
+  `block_counts_offdiag`) and the diagonal swap/zero bridge
+  (`mem_iff_of_inter_singleton_card_eq`,
+  `S1Orbit_swap_of_card_one_eqCounts`,
+  `diag_zero_of_orbit_antisym`,
+  `hyperplanes_with_lift_ballotUnit_diag_zero`), plus a unified
+  same-count invariance wrapper for the `s1` preconditions
+  (`offdiag_count_invariance_of_orbit_invariance`,
+  `count_invariance_of_orbit_antisym`,
+  `hyperplanes_with_lift_ballotUnit_s1_count_invariance`), cross-pair
+  transport/invariance lemmas
+  (`permuteCommittee_mem_CommitteesC_of_image`,
+  `permuteCommittee_inter`, `card_inter_permuteCommittee`,
+  `exists_perm_map_committee_pair_card_one`,
+  `cross_pair_count_invariance_of_orbit_antisym`,
+  `hyperplanes_with_lift_ballotUnit_s1_cross_pair_count_invariance`),
+  and an explicit `s_r^1` witness-function package
+  (`S1Witness`, `s1Value`,
+  `s1Value_eq_of_witness`, `s1Value_zero_of_witness_diag`,
+  `s1Value_antisym_of_witness`,
+  `hyperplanes_with_lift_ballotUnit_s1_functions`).
 
-Not yet formalized: Lemma `s1` and subsequent Thiele/BSWAV proof steps.
+Not yet formalized: downstream use of the `s_r^1` package in the
+independence-of-losers stage (collapse from `s_r^1` to size-independent
+`s^1`) and then subsequent Thiele/BSWAV proof steps.
 
 Current design choice: keep `Rule.BallotCountInvariant f cand` explicit for the
 fixed-candidate extension layer.
