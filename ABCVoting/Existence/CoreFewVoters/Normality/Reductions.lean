@@ -1,0 +1,8 @@
+import ABCVoting.Existence.CoreFewVoters.Normality.Reductions.Common
+import ABCVoting.Existence.CoreFewVoters.Normality.Reductions.Boundary
+import ABCVoting.Existence.CoreFewVoters.Normality.Reductions.Strict
+import ABCVoting.Existence.CoreFewVoters.Normality.Reductions.Residual
+import ABCVoting.Existence.CoreFewVoters.Normality.Reductions.CardBounds
+import ABCVoting.Existence.CoreFewVoters.Normality.Reductions.CardFour
+import ABCVoting.Existence.CoreFewVoters.Normality.Reductions.FiveKTwo
+import ABCVoting.Existence.CoreFewVoters.Normality.Reductions.FiveKThreeResidual

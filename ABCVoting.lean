@@ -65,6 +65,12 @@ import ABCVoting.Rules.GreedyCohesiveRule.FJR
 import ABCVoting.Rules.GreedyCohesiveRule.Existence
 
 -- ============================================================================
+-- EXISTENCE RESULTS
+-- ============================================================================
+
+import ABCVoting.Existence.CoreFewVoters
+
+-- ============================================================================
 -- IMPOSSIBILITY RESULTS
 -- ============================================================================
 
