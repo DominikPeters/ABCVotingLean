@@ -945,7 +945,11 @@ lemma typeIntegrallyFeasible_add_single_of_sub_single
     TypeIntegrallyFeasibleUtility inst u := by
   rcases hsmall with ⟨z, hzcap, hzsize, hzu⟩
   refine ⟨fun R => z R + if R = Rstar then 1 else 0, ?_, ?_, ?_⟩
-  · exact typeCommitteeWithinSupply_add_single inst z Rstar (by simpa using hzcap) (hcap z hzcap)
+  · apply typeCommitteeWithinSupply_add_single inst z Rstar
+    · intro R
+      rw [← supply_decrementCommitteeSizeInstance inst hk R]
+      exact hzcap R
+    · exact hcap z hzcap
   · rw [typeCommitteeSize_add_single]
     have hzsize' : typeCommitteeSize z ≤ k - 1 := hzsize
     omega

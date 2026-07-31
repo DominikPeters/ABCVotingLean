@@ -32,6 +32,10 @@ def mkInstance (P : Profile) (h_proper : ∀ v : V, P v ⊂ allCandidates) : ABC
     have : k ≤ Fintype.card C := by decide
     simpa [k] using this
 
+@[simp] lemma mkInstance_approves (P : Profile)
+    (h_proper : ∀ v : V, P v ⊂ allCandidates) (v : V) :
+    (mkInstance P h_proper).approves v = P v := rfl
+
 noncomputable def W (f : ABCRule V C k) (hres : f.IsResolute) (P : Profile)
     (h_proper : ∀ v : V, P v ⊂ allCandidates) : Finset C :=
   f.resolute_committee (mkInstance P h_proper) hres

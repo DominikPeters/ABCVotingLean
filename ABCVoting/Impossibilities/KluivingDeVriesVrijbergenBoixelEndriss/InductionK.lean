@@ -356,7 +356,8 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
           have hdummy : dummy_candidate k ∉ (inst.approves a1).map embC := by
             intro hx
             rcases Finset.mem_map.1 hx with ⟨c0, _, hEq⟩
-            exact dummy_not_embedded k c0 (by simpa using hEq)
+            change embed_candidate k c0 = dummy_candidate k at hEq
+            exact dummy_not_embedded k c0 hEq
           simpa [happ1, happD] using (Finset.disjoint_singleton_right.2 hdummy)
       · by_cases hlt₂ : v₂.val < k
         · right
@@ -370,7 +371,8 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
           have hdummy : dummy_candidate k ∉ (inst.approves a2).map embC := by
             intro hx
             rcases Finset.mem_map.1 hx with ⟨c0, _, hEq⟩
-            exact dummy_not_embedded k c0 (by simpa using hEq)
+            change embed_candidate k c0 = dummy_candidate k at hEq
+            exact dummy_not_embedded k c0 hEq
           simpa [happ2, happD] using (Finset.disjoint_singleton_left.2 hdummy)
         · left
           simp [extend_instance, hlt₁, hlt₂]
@@ -430,7 +432,9 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
       have hsingle_le :
           inst.singleton_party_size cand ≤
             (extend_instance k inst).singleton_party_size (embed_candidate k cand) := by
-        simpa [ABCInstance.singleton_party_size] using hcard_le
+        change (inst.singleton_party cand).card ≤
+          ((extend_instance k inst).singleton_party (embed_candidate k cand)).card
+        exact hcard_le
       have hquota' :
           inst.singleton_party_size cand * (k + 1) ≥ inst.voters.card + 1 := by
         have : inst.singleton_party_size cand * (k + 1) =
@@ -500,9 +504,8 @@ theorem induction_k (k : ℕ) (_hk : 3 ≤ k)
     have hpref'' :
         cautious_pref ((extend_instance k inst).approves (embed_voter k i))
           (f (extend_instance k inst')) (f (extend_instance k inst)) := by
-      simpa [happ] using (⟨h_prefeq', h_not_prefeq'⟩ : cautious_pref
-        ((inst.approves i).map embC)
-        (f (extend_instance k inst')) (f (extend_instance k inst)))
+      rw [happ]
+      exact ⟨h_prefeq', h_not_prefeq'⟩
     exact (hsp (extend_instance k inst) (extend_instance k inst') (embed_voter k i)
       hi_ext hvar_ext hpref'')
 

@@ -77,7 +77,11 @@ noncomputable def cons {inst : ABCInstance V C k} (step : GCRStep V C inst)
           exact Nat.lt_of_succ_lt_succ this
         have h0 : (w.steps ⟨0, hpos⟩).committee_before = step.committee_after :=
           (w.initial_committee hpos)
-        simpa [Fin.cases] using h0
+        simp [Fin.cases]
+        have hi : (⟨1, ht⟩ : Fin (w.num_steps + 1)) = Fin.succ ⟨0, hpos⟩ := by
+          ext
+          rfl
+        rw [hi, Fin.induction_succ, h0]
     | succ t_val =>
         have ht' : t_val + 1 < w.num_steps := by
           have : t_val.succ + 1 < w.num_steps + 1 := by simpa using ht
@@ -85,7 +89,16 @@ noncomputable def cons {inst : ABCInstance V C k} (step : GCRStep V C inst)
         have hlink : (w.steps ⟨t_val + 1, ht'⟩).committee_before =
             (w.steps ⟨t_val, Nat.lt_of_succ_lt ht'⟩).committee_after :=
           w.committee_linked ⟨t_val, Nat.lt_of_succ_lt ht'⟩ ht'
-        simpa [Fin.cases] using hlink
+        simp [Fin.cases]
+        have hi1 : (⟨t_val + 1 + 1, ht⟩ : Fin (w.num_steps + 1)) =
+            Fin.succ ⟨t_val + 1, ht'⟩ := by
+          ext
+          rfl
+        have hi0 : (⟨t_val + 1, t_lt⟩ : Fin (w.num_steps + 1)) =
+            Fin.succ ⟨t_val, Nat.lt_of_succ_lt ht'⟩ := by
+          ext
+          rfl
+        rw [hi1, hi0, Fin.induction_succ, Fin.induction_succ, hlink]
   active_linked := by
     intro t ht
     cases t with
@@ -97,7 +110,11 @@ noncomputable def cons {inst : ABCInstance V C k} (step : GCRStep V C inst)
           exact Nat.lt_of_succ_lt_succ this
         have h0 : (w.steps ⟨0, hpos⟩).active_before = step.active_after :=
           (w.initial_active hpos)
-        simpa [Fin.cases] using h0
+        simp [Fin.cases]
+        have hi : (⟨1, ht⟩ : Fin (w.num_steps + 1)) = Fin.succ ⟨0, hpos⟩ := by
+          ext
+          rfl
+        rw [hi, Fin.induction_succ, h0]
     | succ t_val =>
         have ht' : t_val + 1 < w.num_steps := by
           have : t_val.succ + 1 < w.num_steps + 1 := by simpa using ht
@@ -105,7 +122,16 @@ noncomputable def cons {inst : ABCInstance V C k} (step : GCRStep V C inst)
         have hlink : (w.steps ⟨t_val + 1, ht'⟩).active_before =
             (w.steps ⟨t_val, Nat.lt_of_succ_lt ht'⟩).active_after :=
           w.active_linked ⟨t_val, Nat.lt_of_succ_lt ht'⟩ ht'
-        simpa [Fin.cases] using hlink
+        simp [Fin.cases]
+        have hi1 : (⟨t_val + 1 + 1, ht⟩ : Fin (w.num_steps + 1)) =
+            Fin.succ ⟨t_val + 1, ht'⟩ := by
+          ext
+          rfl
+        have hi0 : (⟨t_val + 1, t_lt⟩ : Fin (w.num_steps + 1)) =
+            Fin.succ ⟨t_val, Nat.lt_of_succ_lt ht'⟩ := by
+          ext
+          rfl
+        rw [hi1, hi0, Fin.induction_succ, Fin.induction_succ, hlink]
   final_committee := w.final_committee
   final_active := w.final_active
   final_committee_correct := by

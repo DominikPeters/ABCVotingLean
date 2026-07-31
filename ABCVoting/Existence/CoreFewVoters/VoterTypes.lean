@@ -40,9 +40,16 @@ noncomputable def compressedBudget
           Fintype.card V := by
       rw [show (∑ A : ApprovalSetType inst, (votersWithApprovalSet inst A.1).card) =
           ∑ A ∈ approvalSets inst, (votersWithApprovalSet inst A).card by
-        simpa [ApprovalSetType] using
-          ((approvalSets inst).sum_attach
-            (fun A : Finset C => (votersWithApprovalSet inst A).card))]
+        rw [show (Finset.univ : Finset (ApprovalSetType inst)) =
+            (approvalSets inst).attach by
+          ext A
+          constructor
+          · intro _
+            exact Finset.mem_attach (approvalSets inst) A
+          · intro _
+            exact Finset.mem_univ A]
+        exact (approvalSets inst).sum_attach
+          (fun A : Finset C => (votersWithApprovalSet inst A).card)]
       unfold votersWithApprovalSet approvalSets
       rw [Finset.sum_card_fiberwise_eq_card_filter]
       simp

@@ -61,7 +61,7 @@ lemma dominates_expand_voters (k q : ℕ) (hq : 0 < q)
       have hav' : a ∈ (expand_voters k q hq inst).approves v' := hdom.1 v' hv' hbv'
       simpa [approves_expand_voters, v'] using hav'
     · rcases hdom.2 with ⟨v', hv', hav', hbv'⟩
-      let v : Fin k := (finProdFinEquiv.symm v').2
+      let v : Fin k := v'.modNat
       have hv : v ∈ inst.voters :=
         (mem_expand_voters_iff (k := k) (q := q) hq inst v').1 hv'
       have hav : a ∈ inst.approves v := by

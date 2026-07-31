@@ -112,6 +112,7 @@ lemma SeqPhragmenWitness.transfer_committee {inst : ABCInstance V C k} {inst' : 
     (w.transfer hcompat).committee = w.committee := by
   simp only [SeqPhragmenWitness.committee, SeqPhragmenWitness.transfer,
              SeqPhragmenRound.transfer_selected]
+  rfl
 
 -- ============================================================================
 -- DOWNWARD MONOTONICITY: TRUNCATING A WITNESS

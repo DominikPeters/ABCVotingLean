@@ -751,8 +751,8 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
               hle := ?_
               hrounds := ?_ }
           · intro v hv
-            simpa using hs_nonneg
-          · simpa using hn
+            simpa [seq_phragmen_state_at, seq_phragmen_initial_state] using hs_nonneg
+          · simpa [seq_phragmen_state_at, seq_phragmen_initial_state] using hn
         · simp [seq_phragmen_state_at, seq_phragmen_initial_state]
         · simp [seq_phragmen_state_at, seq_phragmen_initial_state]
     | succ n ih =>
@@ -1054,7 +1054,7 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
         (round_of_step inst (seq_phragmen_state_at inst t.val) (hsteps t)).selected ∈
           (seq_phragmen_state_at inst k).selected :=
       selected_in_state t k t.isLt (Nat.le_refl k)
-    simpa using hmem
+    simpa [w, seq_phragmen_witness_of_steps] using hmem
   have hcommittee_card : w.committee.card = k :=
     SeqPhragmenWitness.committee_card (inst := inst) w
   have hfinal_card : (seq_phragmen_state_at inst k).selected.card = k := hcard_final

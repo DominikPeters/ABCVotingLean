@@ -377,7 +377,7 @@ lemma step2_f_P₂_eq_bcd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f) 
         f.resolute_committee inst₂ hres ∩ (mkInstance P₁_₅ P₁_₅_proper).approves v₁ ⊃
           f.resolute_committee (mkInstance P₁_₅ P₁_₅_proper) hres ∩
             (mkInstance P₁_₅ P₁_₅_proper).approves v₁ := by
-      convert h_viol_comm
+      convert h_viol_comm <;> simp [P₁_₅, v₁]
     exact False.elim (hno h_viol)
   · exact hW_eq_bcd
 
@@ -539,7 +539,7 @@ lemma step4_f_P₃_eq_abd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f) 
   refine stepI f hres hsp P₂_₅ P₃ P₂_₅_proper P₃_proper v₂ (by decide)
     P₂_₅_is_variant_P₃ P₃_ballot_strict_subset_P₂_₅ P₂_₅_plentiful P₃_plentiful comm_bcd comm_abc comm_abd ?_ hW_cases ?_
   · exact h_P₂_₅
-  · simpa [ballot_ac] using h_gain_if_abc
+  · simpa [P₂_₅, v₂, ballot_ac] using h_gain_if_abc
 
 -- P₃ → P₃_₅ (v₂ expands a ⊂ ad), singleton b in P₃_₅
 
@@ -641,7 +641,7 @@ lemma step6_f_P₄_eq_abc (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f) 
   refine stepI f hres hsp P₃_₅ P₄ P₃_₅_proper P₄_proper v₃ (by decide)
     P₃_₅_is_variant_P₄ P₄_ballot_strict_subset_P₃_₅ P₃_₅_plentiful P₄_plentiful comm_abd comm_bcd comm_abc ?_ hW_cases' ?_
   · exact h_P₃_₅
-  · simpa [ballot_cd] using h_gain_if_bcd
+  · simpa [P₃_₅, v₃, ballot_cd] using h_gain_if_bcd
 
 -- P₄ → P₄_₅ (v₃ expands c ⊂ ac), singleton b in P₄_₅
 
@@ -738,7 +738,7 @@ lemma step8_f_P₅_eq_bcd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f) 
   refine stepI f hres hsp P₄_₅ P₅ P₄_₅_proper P₅_proper v₂ (by decide)
     P₄_₅_is_variant_P₅ P₅_ballot_strict_subset_P₄_₅ P₄_₅_plentiful P₅_plentiful comm_abc comm_abd comm_bcd ?_ hW_cases ?_
   · exact h_P₄_₅
-  · simpa [ballot_ad] using h_gain_if_abd
+  · simpa [P₄_₅, v₂, ballot_ad] using h_gain_if_abd
 
 -- P₅ → P₅_₅ (v₂ expands d ⊂ cd), singleton b in P₅_₅
 
@@ -836,7 +836,7 @@ lemma step10_f_P₆_eq_abd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f)
   refine stepI f hres hsp P₅_₅ P₆ P₅_₅_proper P₆_proper v₃ (by decide)
     P₅_₅_is_variant_P₆ P₆_ballot_strict_subset_P₅_₅ P₅_₅_plentiful P₆_plentiful comm_bcd comm_abc comm_abd ?_ hW_cases ?_
   · exact h_P₅_₅
-  · simpa [ballot_ac] using h_gain_if_abc
+  · simpa [P₅_₅, v₃, ballot_ac] using h_gain_if_abc
 
 -- P₆ → P₆_₅ (v₃ expands a ⊂ ad), singleton b in P₆_₅
 
@@ -938,7 +938,7 @@ lemma step12_f_P₇_eq_abc (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f)
   refine stepI f hres hsp P₆_₅ P₇ P₆_₅_proper P₇_proper v₂ (by decide)
     P₆_₅_is_variant_P₇ P₇_ballot_strict_subset_P₆_₅ P₆_₅_plentiful P₇_plentiful comm_abd comm_bcd comm_abc ?_ hW_cases' ?_
   · exact h_P₆_₅
-  · simpa [ballot_cd] using h_gain_if_bcd
+  · simpa [P₆_₅, v₂, ballot_cd] using h_gain_if_bcd
 
 -- P₇ → P₇_₅ (v₁ expands b ⊂ ab), singleton c in P₇_₅
 
@@ -1021,6 +1021,6 @@ theorem contradiction_from_P₁_eq_acd (f : ABCRule V C k) (hwf : IsWellFormedOn
     hsp (mkInstance P₇_₅ P₇_₅_proper) (mkInstance P₁ P₁_proper) v₃ P₇_₅_plentiful P₁_plentiful (by decide)
       P₇_₅_is_variant_P₁ P₁_ballot_strict_subset_P₇_₅ hres
   -- SP forbids a strict improvement by reporting a strict subset
-  exact hno (by simpa [W] using h_viol)
+  exact hno (by simpa [W, P₇_₅, v₃, ballot_ad] using h_viol)
 
 end Peters.BaseCaseACD

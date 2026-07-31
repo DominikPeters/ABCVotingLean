@@ -428,7 +428,8 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
           exact Nat.pos_of_mul_pos_left hmul_pos'
         have hnonempty : (inst.singleton_party c).Nonempty := by
           have : 0 < (inst.singleton_party c).card := by
-            simpa [ABCInstance.singleton_party_size] using hsize_pos
+            change 0 < inst.singleton_party_size c
+            exact hsize_pos
           exact Finset.card_pos.mp this
         rcases hnonempty with ⟨v, hv⟩
         have hv' : v ∈ inst.voters := (mem_singleton_party_iff inst c v).1 hv |>.1

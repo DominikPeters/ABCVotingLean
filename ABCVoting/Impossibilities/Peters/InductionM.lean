@@ -175,12 +175,10 @@ lemma plentiful_extend_candidates (m : ℕ) (inst : ABCInstance V (Fin m) k) :
     intro x hx
     rcases Finset.mem_map.1 hx with ⟨c, hc, rfl⟩
     rcases Finset.mem_biUnion.mp hc with ⟨v, hv, hcv⟩
-    have hex :
-        ∃ a ∈ inst.voters,
-          embed_candidate m c ∈ (inst.approves a).map emb := by
-      refine ⟨v, hv, ?_⟩
-      exact Finset.mem_map.2 ⟨c, hcv, rfl⟩
-    simpa [ABCInstance.approvedCandidates, extend_candidates] using hex
+    unfold ABCInstance.approvedCandidates
+    refine Finset.mem_biUnion.mpr ⟨v, ?_, ?_⟩
+    · simp
+    · exact Finset.mem_map.2 ⟨c, hcv, rfl⟩
   have hmap_le :
       (inst.approvedCandidates.map emb).card ≤ (extend_candidates m inst).approvedCandidates.card :=
     Finset.card_le_card hsubset

@@ -429,7 +429,9 @@ theorem typeIntegralizable_of_committeeSize_one
           have hxle0 : x Rstar ≤ 0 := by
             simpa [hs0] using hle
           linarith
-        simpa [hR] using hsup_pos
+        simp [hR]
+        rw [hR] at hsup_pos
+        exact Nat.one_le_iff_ne_zero.mpr (Nat.ne_of_gt hsup_pos)
       · simp [hR]
     · unfold typeCommitteeSize
       rw [Finset.sum_eq_single Rstar]
@@ -600,7 +602,7 @@ theorem typeIntegralizable_of_zeroOneSupply_availableTypeCount_le_k
           availableTypes inst := by
       ext R
       simp
-    simpa [availableTypeCount, hsets] using hcount
+    simpa [availableTypeCount, availableTypes] using hcount
   · intro i
     have hu_le_degree := utility_le_voterTypeDegree_of_zeroOneSupply inst u i hfrac hone
     have hcomm :

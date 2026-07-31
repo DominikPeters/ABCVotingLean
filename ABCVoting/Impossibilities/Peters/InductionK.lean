@@ -313,7 +313,9 @@ lemma mem_project_committee_iff (k : ℕ) (W : Finset (Fin (k + 2))) (c : Fin (k
         simpa [project_committee] using hc) with ⟨c', hc'W, hc'⟩
     by_cases hlt : c'.val < k + 1
     · have hc'' : (⟨c'.val, hlt⟩ : Fin (k + 1)) = c := by
-        simpa [hlt] using hc'
+        rcases hc' with ⟨h, hc'⟩
+        apply Fin.ext
+        exact congrArg Fin.val hc'
       have hval : c'.val = c.val := by
         have := congrArg Fin.val hc''
         simpa using this
@@ -321,7 +323,8 @@ lemma mem_project_committee_iff (k : ℕ) (W : Finset (Fin (k + 2))) (c : Fin (k
         apply Fin.ext
         simpa [embed_candidate, hval]
       simpa [this] using hc'W
-    · simp [hlt] at hc'
+    · rcases hc' with ⟨h, _⟩
+      omega
   · intro hcW
     have hlt : (embed_candidate k c).val < k + 1 := by
       simpa [embed_candidate] using c.isLt
@@ -587,7 +590,9 @@ theorem induction_k (k : ℕ) (_hk : 2 ≤ k)
           have hdummy : dummy_candidate k ∉ (inst.approves a1).map embC := by
             intro hx
             rcases Finset.mem_map.1 hx with ⟨c0, _, hEq⟩
-            exact dummy_not_embedded k c0 (by simpa using hEq)
+            apply dummy_not_embedded k c0
+            change embed_candidate k c0 = dummy_candidate k
+            exact hEq
           simpa [happ1, happD] using (Finset.disjoint_singleton_right.2 hdummy)
       · by_cases hlt₂ : v₂.val < k
         · right
@@ -601,7 +606,9 @@ theorem induction_k (k : ℕ) (_hk : 2 ≤ k)
           have hdummy : dummy_candidate k ∉ (inst.approves a2).map embC := by
             intro hx
             rcases Finset.mem_map.1 hx with ⟨c0, _, hEq⟩
-            exact dummy_not_embedded k c0 (by simpa using hEq)
+            apply dummy_not_embedded k c0
+            change embed_candidate k c0 = dummy_candidate k
+            exact hEq
           simpa [happ2, happD] using (Finset.disjoint_singleton_left.2 hdummy)
         · left
           simp [extend_instance, hlt₁, hlt₂]

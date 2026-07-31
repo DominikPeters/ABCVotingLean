@@ -216,9 +216,9 @@ lemma exists_availableType_not_mem_card_four
     exact hXY.2 (by rw [hproj_eq])
   have hsperner := IsAntichain.sperner hAanti
   have hsubcard : Fintype.card {j : V // j ≠ i} = 3 := by
-    have hcard := Set.card_ne_eq i
-    rw [hV] at hcard
-    simpa using hcard
+    calc
+      Fintype.card {j : V // j ≠ i} = Fintype.card V - 1 := Set.card_ne_eq i
+      _ = 3 := by omega
   rw [hAcard, hsubcard] at hsperner
   norm_num at hsperner
 
