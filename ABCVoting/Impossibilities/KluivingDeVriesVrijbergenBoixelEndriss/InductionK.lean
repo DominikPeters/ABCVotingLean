@@ -17,15 +17,6 @@ namespace KluivingDeVriesVrijbergenBoixelEndriss.InductionK
 -- DUMMY CANDIDATE IS ALWAYS ELECTED
 -- ============================================================================
 
-lemma dummy_exclusive_singleton (k : ℕ) (inst : ABCInstance (Fin k) (Fin (k + 1)) k) :
-    is_exclusive_singleton (extend_instance k inst) (dummy_candidate k) := by
-  refine ⟨?_, ?_⟩
-  · -- singleton party nonempty
-    rw [dummy_singleton_party (k := k) inst]
-    exact Finset.singleton_nonempty _
-  · -- supporters = singleton_party
-    rw [dummy_supporters (k := k) inst, dummy_singleton_party (k := k) inst]
-
 lemma dummy_in_committee (k : ℕ)
     (inst : ABCInstance (Fin k) (Fin (k + 1)) k)
     (f : ABCRule (Fin (k + 1)) (Fin (k + 2)) (k + 1))

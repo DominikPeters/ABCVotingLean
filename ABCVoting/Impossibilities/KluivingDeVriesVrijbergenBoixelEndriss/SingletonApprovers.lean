@@ -9,32 +9,6 @@ namespace KluivingDeVriesVrijbergenBoixelEndriss.SingletonApprovers
 
 variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
--- ============================================================================
--- EXCLUSIVE SINGLETON CONDITION
--- ============================================================================
-
-/--
-A candidate c is exclusively approved by singleton voters if:
-1. Some voters approve exactly {c} (the singleton party is nonempty)
-2. No other voter approves c (supporters = singleton party)
--/
-def is_exclusive_singleton (inst : ABCInstance V C k) (c : C) : Prop :=
-  (inst.singleton_party c).Nonempty ∧
-  inst.supporters c = inst.singleton_party c
-
-/--
-When c is exclusive singleton, any voter who approves c must be in the singleton party.
--/
-lemma exclusive_singleton_approvers (inst : ABCInstance V C k) (c : C)
-    (hexcl : is_exclusive_singleton inst c) (v : V) (hv : v ∈ inst.voters)
-    (hc : c ∈ inst.approves v) :
-    inst.approves v = {c} := by
-  have hsup : v ∈ inst.supporters c := by
-    simp only [supporters, mem_filter]
-    exact ⟨hv, hc⟩
-  rw [hexcl.2] at hsup
-  exact (mem_singleton_party_iff inst c v).mp hsup |>.2
-
 /--
 The non-{c} voters: voters whose ballot is not exactly {c}.
 -/

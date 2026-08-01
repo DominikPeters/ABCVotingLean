@@ -298,36 +298,6 @@ lemma d_in_all_A'' (f : ABCRule V C k) (hwf : f.IsWellFormed)
   have hdW := heff instA'' d a hcand ha hdom W hW haW
   exact hd hdW
 
--- ============================================================================
--- EXCLUSIVE SINGLETONS
--- ============================================================================
-
-lemma a_exclusive_A' : is_exclusive_singleton instA' a := by
-  classical
-  refine ⟨?_, ?_⟩
-  · refine ⟨v₂, ?_⟩
-    apply (mem_singleton_party_iff instA' a v₂).2
-    refine ⟨?_, ?_⟩
-    · simp [instA', mkInstance, allVoters]
-    · simp [instA', mkInstance, P_A', v₁, v₂, a]
-  · ext v
-    fin_cases v <;>
-      (simp [instA', mkInstance, P_A', ABCInstance.singleton_party,
-        ABCInstance.supporters, allVoters, v₁, v₂, a, b, c, d] <;> decide)
-
-lemma b_exclusive_A'' : is_exclusive_singleton instA'' b := by
-  classical
-  refine ⟨?_, ?_⟩
-  · refine ⟨v₃, ?_⟩
-    apply (mem_singleton_party_iff instA'' b v₃).2
-    refine ⟨?_, ?_⟩
-    · simp [instA'', mkInstance, allVoters]
-    · simp [instA'', mkInstance, P_A'', v₁, v₂, v₃, b]
-  · ext v
-    fin_cases v <;>
-      (simp [instA'', mkInstance, P_A'', ABCInstance.singleton_party,
-        ABCInstance.supporters, allVoters, v₁, v₂, a, b, c, d] <;> decide)
-
 lemma singleton_party_a_A' : instA'.singleton_party a = {v₂} := by
   classical
   ext v
