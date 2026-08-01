@@ -231,7 +231,6 @@ lemma d_in_W_P₁_₅ (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f) (hre
 
 lemma P₁_₅_is_variant_P₁ :
     (mkInstance P₁_₅ P₁_₅_proper).is_i_variant (mkInstance P₁ P₁_proper) v₂ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -292,7 +291,6 @@ lemma d_in_W_P₂ (f : ABCRule V C k) (hres : f.IsResolute) (hprop : f.Satisfies
 
 lemma P₁_₅_is_variant_P₂ :
     (mkInstance P₁_₅ P₁_₅_proper).is_i_variant (mkInstance P₂ P₂_proper) v₁ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · exact absurd rfl hne
@@ -450,7 +448,6 @@ lemma card3_mem_bc_cases (W : Finset C) (hcard : W.card = 3)
 
 lemma P₂_to_P₂_₅_is_variant :
     (mkInstance P₂_₅ P₂_₅_proper).is_i_variant (mkInstance P₂ P₂_proper) v₃ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -500,7 +497,6 @@ lemma step3_f_P₂_₅_eq_bcd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful
 
 lemma P₂_₅_is_variant_P₃ :
     (mkInstance P₂_₅ P₂_₅_proper).is_i_variant (mkInstance P₃ P₃_proper) v₂ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -547,7 +543,6 @@ lemma step4_f_P₃_eq_abd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f) 
 
 lemma P₃_to_P₃_₅_is_variant :
     (mkInstance P₃_₅ P₃_₅_proper).is_i_variant (mkInstance P₃ P₃_proper) v₂ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -597,7 +592,6 @@ lemma step5_f_P₃_₅_eq_abd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful
 
 lemma P₃_₅_is_variant_P₄ :
     (mkInstance P₃_₅ P₃_₅_proper).is_i_variant (mkInstance P₄ P₄_proper) v₃ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -649,7 +643,6 @@ lemma step6_f_P₄_eq_abc (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f) 
 
 lemma P₄_to_P₄_₅_is_variant :
     (mkInstance P₄_₅ P₄_₅_proper).is_i_variant (mkInstance P₄ P₄_proper) v₃ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -699,7 +692,6 @@ lemma step7_f_P₄_₅_eq_abc (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful
 
 lemma P₄_₅_is_variant_P₅ :
     (mkInstance P₄_₅ P₄_₅_proper).is_i_variant (mkInstance P₅ P₅_proper) v₂ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -746,7 +738,6 @@ lemma step8_f_P₅_eq_bcd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f) 
 
 lemma P₅_to_P₅_₅_is_variant :
     (mkInstance P₅_₅ P₅_₅_proper).is_i_variant (mkInstance P₅ P₅_proper) v₂ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -796,7 +787,6 @@ lemma step9_f_P₅_₅_eq_bcd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful
 
 lemma P₅_₅_is_variant_P₆ :
     (mkInstance P₅_₅ P₅_₅_proper).is_i_variant (mkInstance P₆ P₆_proper) v₃ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -844,7 +834,6 @@ lemma step10_f_P₆_eq_abd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f)
 
 lemma P₆_to_P₆_₅_is_variant :
     (mkInstance P₆_₅ P₆_₅_proper).is_i_variant (mkInstance P₆ P₆_proper) v₃ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -894,7 +883,6 @@ lemma step11_f_P₆_₅_eq_abd (f : ABCRule V C k) (hwf : IsWellFormedOnPlentifu
 
 lemma P₆_₅_is_variant_P₇ :
     (mkInstance P₆_₅ P₆_₅_proper).is_i_variant (mkInstance P₇ P₇_proper) v₂ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl
@@ -946,7 +934,6 @@ lemma step12_f_P₇_eq_abc (f : ABCRule V C k) (hwf : IsWellFormedOnPlentiful f)
 
 lemma P₇_to_P₇_₅_is_variant :
     (mkInstance P₇_₅ P₇_₅_proper).is_i_variant (mkInstance P₇ P₇_proper) v₁ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · exact False.elim (hne rfl)
@@ -996,7 +983,6 @@ lemma step13_f_P₇_₅_eq_abc (f : ABCRule V C k) (hwf : IsWellFormedOnPlentifu
 
 lemma P₇_₅_is_variant_P₁ :
     (mkInstance P₇_₅ P₇_₅_proper).is_i_variant (mkInstance P₁ P₁_proper) v₃ := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   fin_cases v
   · rfl

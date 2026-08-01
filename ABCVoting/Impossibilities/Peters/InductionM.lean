@@ -269,20 +269,8 @@ noncomputable def induced_rule (m : ℕ) {k : ℕ} (f : ABCRule V (Fin (m + 1)) 
     (hres : f.IsResolute) :
     ABCRule V (Fin m) k := by
   classical
-  let g : ResoluteABCRule V (Fin m) k :=
-    fun inst =>
-      project_committee m (f.resolute_committee (extend_candidates m inst) hres)
-  refine g.toABCRule ?_
-  intro inst inst' ha
-  -- Compare the extended instances, then use extensionality of f.
-  have hcomm :
-      f.resolute_committee (extend_candidates m inst) hres =
-        f.resolute_committee (extend_candidates m inst') hres := by
-    apply ABCRule.resolute_ballot_ext (f := f)
-      (inst := extend_candidates m inst) (inst' := extend_candidates m inst') (hres := hres)
-    intro v
-    simpa [extend_candidates, ha v]
-  simp [g, hcomm]
+  exact ResoluteABCRule.toABCRule fun inst =>
+    project_committee m (f.resolute_committee (extend_candidates m inst) hres)
 
 -- ============================================================================
 -- MAIN INDUCTION LEMMA
@@ -506,13 +494,10 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
     have hi_ext : i ∈ (extend_candidates m inst).voters := by
       simpa [extend_candidates] using hi
     have hvar_ext : (extend_candidates m inst).is_i_variant (extend_candidates m inst') i := by
-      rcases hvar with ⟨hv, hc, ha⟩
-      refine ⟨hv, ?_, ?_⟩
-      · simp [extend_candidates]
-      · intro v hvv hne
-        have hvv' : v ∈ inst.voters := by simpa [extend_candidates] using hvv
-        have := ha v hvv' hne
-        simp [extend_candidates, this]
+      intro v hvv hne
+      have hvv' : v ∈ inst.voters := by simpa [extend_candidates] using hvv
+      have := hvar v hvv' hne
+      simp [extend_candidates, this]
     have hsub_ext :
         (extend_candidates m inst').approves i ⊂ (extend_candidates m inst).approves i := by
       -- strict subset preserved by mapping through an embedding

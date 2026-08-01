@@ -209,7 +209,6 @@ lemma profile_with_switched_variant (inst : ABCInstance V C k) (c : C)
     (S : Finset V) (i : V) (_hi_notin : i ∉ S) :
     (profile_with_switched inst c hc hm S).is_i_variant
     (profile_with_switched inst c hc hm (insert i S)) i := by
-  refine ⟨rfl, rfl, ?_⟩
   intro v _ hne
   simp [profile_with_switched, Finset.mem_insert, hne]
 
@@ -410,7 +409,7 @@ lemma c_in_committee_induction_step
 
     -- P_{S\i} is an i-variant of P_S
     have hvar : P_S.is_i_variant P_Si i := by
-      refine ⟨rfl, rfl, fun v _ hne => ?_⟩
+      refine fun v _ hne => ?_
       simp only [P_S, P_Si, profile_with_switched]
       have h1 : v ∈ S ↔ v ∈ S.erase i := by simp [Finset.mem_erase, hne]
       simp only [h1]

@@ -16,27 +16,25 @@ Two ABCInstances are compatible if they represent the same election
 target committee sizes k.
 -/
 def Compatible (inst : ABCInstance V C k) (inst' : ABCInstance V C k') : Prop :=
-  inst.voters = inst'.voters ∧
-  inst.candidates = inst'.candidates ∧
   ∀ v, inst.approves v = inst'.approves v
 
 lemma Compatible.voters_eq {inst : ABCInstance V C k} {inst' : ABCInstance V C k'}
-    (h : inst.Compatible inst') : inst.voters = inst'.voters := h.1
+    (_h : inst.Compatible inst') : inst.voters = inst'.voters := rfl
 
 lemma Compatible.candidates_eq {inst : ABCInstance V C k} {inst' : ABCInstance V C k'}
-    (h : inst.Compatible inst') : inst.candidates = inst'.candidates := h.2.1
+    (_h : inst.Compatible inst') : inst.candidates = inst'.candidates := rfl
 
 lemma Compatible.approves_eq {inst : ABCInstance V C k} {inst' : ABCInstance V C k'}
-    (h : inst.Compatible inst') (v : V) : inst.approves v = inst'.approves v := h.2.2 v
+    (h : inst.Compatible inst') (v : V) : inst.approves v = inst'.approves v := h v
 
 @[refl]
 lemma Compatible.refl (inst : ABCInstance V C k) : inst.Compatible inst :=
-  ⟨rfl, rfl, fun _ => rfl⟩
+  fun _ => rfl
 
 @[symm]
 lemma Compatible.symm {inst : ABCInstance V C k} {inst' : ABCInstance V C k'}
     (h : inst.Compatible inst') : inst'.Compatible inst :=
-  ⟨h.1.symm, h.2.1.symm, fun v => (h.2.2 v).symm⟩
+  fun v => (h v).symm
 
 -- ============================================================================
 -- COMMITTEE MONOTONICITY

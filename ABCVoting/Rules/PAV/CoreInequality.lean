@@ -59,36 +59,6 @@ def core_ineq_holds (k T_size W_cap_T a b c : ℕ) : Prop :=
   delta_A W_minus_T T_minus_W a b c > core_rhs k T_size T_minus_W
 
 /-!
-## Simplified form for computation
-
-To make the inequality decidable, we clear denominators and work with integers.
-The inequality δ_A > RHS becomes (after multiplying by positive denominators):
-
-  (W_minus_T - a) * c * (a + b) * T_size - a * (T_minus_W - c) * (a + b + 1) * T_size
-  > (k - T_size) * T_minus_W * (a + b + 1) * (a + b)
-
-Note: When a + b = 0, we have a = b = 0, so the inequality simplifies to:
-  W_minus_T * c * T_size > (k - T_size) * T_minus_W
--/
-
-/--
-Cleared-denominator version of the inequality for the case a + b > 0.
--/
-def core_ineq_cleared (k T_size W_cap_T a b c : ℕ) : Prop :=
-  let W_minus_T := k - W_cap_T
-  let T_minus_W := T_size - W_cap_T
-  (W_minus_T - a) * c * (a + b) * T_size - a * (T_minus_W - c) * (a + b + 1) * T_size
-  > (k - T_size) * T_minus_W * (a + b + 1) * (a + b)
-
-/--
-Cleared-denominator version for the case a + b = 0 (so a = 0).
--/
-def core_ineq_cleared_ab_zero (k T_size W_cap_T c : ℕ) : Prop :=
-  let W_minus_T := k - W_cap_T
-  let T_minus_W := T_size - W_cap_T
-  W_minus_T * c * T_size > (k - T_size) * T_minus_W
-
-/-!
 ## Test cases
 
 Let's verify some specific cases to ensure our definitions are correct.

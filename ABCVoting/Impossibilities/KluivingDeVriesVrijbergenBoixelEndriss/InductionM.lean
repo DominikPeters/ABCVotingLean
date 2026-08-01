@@ -25,20 +25,6 @@ lemma approvedCandidates_subset_candidates (inst : ABCInstance V (Fin m) k) :
   intro c hc
   simpa [ABCInstance.candidates]
 
-lemma approvedCandidates_ext {inst inst' : ABCInstance V (Fin m) k}
-    (ha : ∀ v : V, inst.approves v = inst'.approves v) :
-    inst.approvedCandidates = inst'.approvedCandidates := by
-  ext c
-  constructor
-  · intro hc_mem
-    rcases (mem_approvedCandidates_iff_approved inst c).1 hc_mem with ⟨v, hv, hcv⟩
-    exact (mem_approvedCandidates_iff_approved inst' c).2
-      ⟨v, by simpa using hv, by simpa [ha v] using hcv⟩
-  · intro hc_mem
-    rcases (mem_approvedCandidates_iff_approved inst' c).1 hc_mem with ⟨v, hv, hcv⟩
-    exact (mem_approvedCandidates_iff_approved inst c).2
-      ⟨v, by simpa using hv, by simpa [ha v] using hcv⟩
-
 lemma approvedCandidates_extend_candidates (m : ℕ) (inst : ABCInstance V (Fin m) k) :
     (extend_candidates m inst).approvedCandidates =
       inst.approvedCandidates.map ⟨embed_candidate m, embed_candidate_injective m⟩ := by
@@ -195,10 +181,9 @@ lemma cautious_prefeq_project_iff (m : ℕ) (A : Finset (Fin m))
 lemma extend_candidates_is_variant (m : ℕ) (inst inst' : ABCInstance V (Fin m) k) (i : V)
     (hvar : inst.is_i_variant inst' i) :
     (extend_candidates m inst).is_i_variant (extend_candidates m inst') i := by
-  refine ⟨hvar.1, rfl, ?_⟩
   intro v hv hne
   have hv' : v ∈ inst.voters := by simpa [extend_candidates] using hv
-  have h_eq := hvar.2.2 v hv' hne
+  have h_eq := hvar v hv' hne
   simp [extend_candidates, h_eq]
 
 -- ============================================================================
@@ -212,20 +197,6 @@ noncomputable def induced_rule (m : ℕ) {k : ℕ} (f : ABCRule V (Fin (m + 1)) 
       (f (extend_candidates m inst)).image (project_committee m)
     else
       inst.candidates.powerset.filter (fun W => W.card = k ∧ inst.approvedCandidates ⊆ W)
-  extensional := by
-    intro inst inst' ha
-    classical
-    have hApproved := approvedCandidates_ext (m := m) (inst := inst) (inst' := inst') ha
-    by_cases h1 : inst.approvedCandidates.card ≥ k
-    · have h2 : inst'.approvedCandidates.card ≥ k := by simpa [hApproved] using h1
-      have h_ext :
-          f (extend_candidates m inst) = f (extend_candidates m inst') := by
-        apply f.extensional
-        intro v
-        simpa [extend_candidates, ha v]
-      simp [h2, hApproved, h_ext]
-    · have h2 : ¬inst'.approvedCandidates.card ≥ k := by simpa [hApproved] using h1
-      simp [h2, hApproved]
 
 -- ============================================================================
 -- MAIN LEMMA (CANDIDATES)
@@ -496,10 +467,10 @@ theorem induction_m (n m k : ℕ) (_hk : 3 ≤ k) (_hm : k ≤ m)
               simpa [ABCInstance.union_approvals] using hc') with ⟨v, hv, hcv⟩
           have hv' : v ∈ inst'.voters := by
             have hv'' : v ∈ inst.voters := (Finset.mem_erase.mp hv).2
-            simpa [hvar.1] using hv''
+            simpa using hv''
           have hne : v ≠ i := (Finset.mem_erase.mp hv).1
           have hcv' : c ∈ inst'.approves v := by
-            have h_eq := hvar.2.2 v (Finset.mem_erase.mp hv).2 hne
+            have h_eq := hvar v (Finset.mem_erase.mp hv).2 hne
             simpa [h_eq] using hcv
           exact Finset.mem_biUnion.mpr ⟨v, hv', hcv'⟩
         have hT_card : T.card < k := by

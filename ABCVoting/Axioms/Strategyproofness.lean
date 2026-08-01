@@ -12,32 +12,26 @@ variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {
 
 /--
 Two instances are i-variants if they differ only in voter i's approval ballot.
-All other aspects (voters, candidates, k, other ballots) are identical.
 
-Since both instances have the same k (type parameter), we don't need to check k equality.
+Since both instances have the same voter and candidate types and the same k
+(type parameters), only the other voters' ballots have to be compared.
 -/
 def is_i_variant (inst inst' : ABCInstance V C k) (i : V) : Prop :=
-  inst.voters = inst'.voters ∧
-  inst.candidates = inst'.candidates ∧
-  (∀ v ∈ inst.voters, v ≠ i → inst.approves v = inst'.approves v)
+  ∀ v ∈ inst.voters, v ≠ i → inst.approves v = inst'.approves v
 
 /--
 is_i_variant is reflexive.
 -/
 lemma is_i_variant_refl (inst : ABCInstance V C k) (i : V) :
-    inst.is_i_variant inst i := by
-  refine ⟨rfl, rfl, fun _ _ _ => rfl⟩
+    inst.is_i_variant inst i := fun _ _ _ => rfl
 
 /--
 is_i_variant is symmetric.
 -/
 lemma is_i_variant_symm (inst inst' : ABCInstance V C k) (i : V)
     (h : inst.is_i_variant inst' i) : inst'.is_i_variant inst i := by
-  obtain ⟨hv, hc, ha⟩ := h
-  refine ⟨hv.symm, hc.symm, ?_⟩
   intro v hv' hne
-  rw [← hv] at hv'
-  exact (ha v hv' hne).symm
+  exact (h v (by simp) hne).symm
 
 -- ============================================================================
 -- CONSTRUCTING MODIFIED INSTANCES
@@ -45,13 +39,8 @@ lemma is_i_variant_symm (inst inst' : ABCInstance V C k) (i : V)
 
 /--
 Construct an instance where voter i's approval is changed to A'.
-This requires A' to be a valid ballot (nonempty, proper subset of candidates).
 -/
-def modify_approval (inst : ABCInstance V C k) (i : V) (A' : Finset C)
-    (_hi : i ∈ inst.voters)
-    (_hA'_sub : A' ⊆ inst.candidates)
-    (_hA'_nonempty : A'.Nonempty)
-    (_hA'_proper : A' ⊂ inst.candidates) :
+def modify_approval (inst : ABCInstance V C k) (i : V) (A' : Finset C) :
     ABCInstance V C k where
   approves := fun v => if v = i then A' else inst.approves v
   k_pos := inst.k_pos
@@ -60,32 +49,24 @@ def modify_approval (inst : ABCInstance V C k) (i : V) (A' : Finset C)
 /--
 The modified instance is an i-variant of the original.
 -/
-lemma modify_approval_is_variant (inst : ABCInstance V C k) (i : V) (A' : Finset C)
-    (hi : i ∈ inst.voters) (hA'_sub : A' ⊆ inst.candidates)
-    (hA'_nonempty : A'.Nonempty) (hA'_proper : A' ⊂ inst.candidates) :
-    inst.is_i_variant (inst.modify_approval i A' hi hA'_sub hA'_nonempty hA'_proper) i := by
-  refine ⟨rfl, rfl, ?_⟩
+lemma modify_approval_is_variant (inst : ABCInstance V C k) (i : V) (A' : Finset C) :
+    inst.is_i_variant (inst.modify_approval i A') i := by
   intro v _ hne
   simp [modify_approval, hne]
 
 /--
 In the modified instance, voter i approves exactly A'.
 -/
-lemma modify_approval_voter (inst : ABCInstance V C k) (i : V) (A' : Finset C)
-    (hi : i ∈ inst.voters) (hA'_sub : A' ⊆ inst.candidates)
-    (hA'_nonempty : A'.Nonempty) (hA'_proper : A' ⊂ inst.candidates) :
-    (inst.modify_approval i A' hi hA'_sub hA'_nonempty hA'_proper).approves i = A' := by
+lemma modify_approval_voter (inst : ABCInstance V C k) (i : V) (A' : Finset C) :
+    (inst.modify_approval i A').approves i = A' := by
   simp [modify_approval]
 
 /--
 In the modified instance, other voters' approvals are unchanged.
 -/
 lemma modify_approval_other (inst : ABCInstance V C k) (i : V) (A' : Finset C)
-    (hi : i ∈ inst.voters) (hA'_sub : A' ⊆ inst.candidates)
-    (hA'_nonempty : A'.Nonempty) (hA'_proper : A' ⊂ inst.candidates)
     (v : V) (hne : v ≠ i) :
-    (inst.modify_approval i A' hi hA'_sub hA'_nonempty hA'_proper).approves v =
-      inst.approves v := by
+    (inst.modify_approval i A').approves v = inst.approves v := by
   simp [modify_approval, hne]
 
 -- ============================================================================

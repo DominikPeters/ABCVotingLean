@@ -195,10 +195,10 @@ theorem seq_phragmen_committee_monotonicity_down
     {inst : ABCInstance V C k} {inst' : ABCInstance V C (k + 1)}
     (hcompat : inst.Compatible inst')
     (w' : SeqPhragmenWitness V C inst')
-    (hw'_rounds : w'.num_rounds = k + 1)
-    (hk_pos : 0 < k) :
+    (hw'_rounds : w'.num_rounds = k + 1) :
     ∃ w : SeqPhragmenWitness V C inst,
       w.num_rounds = k ∧ w.committee ⊆ w'.committee := by
+  have hk_pos : 0 < k := inst.k_pos
   -- Step 1: Transfer w' from inst' to inst
   let w_transferred := w'.transfer hcompat.symm
   -- Step 2: Truncate to k rounds
@@ -225,12 +225,6 @@ This is needed for upward monotonicity.
 -/
 def has_enough_approved_candidates (inst : ABCInstance V C k) : Prop :=
   k ≤ (approvedCandidates inst).card
-
-lemma approvedCandidates_subset_candidates (inst : ABCInstance V C k) :
-    approvedCandidates inst ⊆ inst.candidates := by
-  intro c hc
-  rcases Finset.mem_biUnion.mp hc with ⟨v, hv, hcv⟩
-  exact inst.approves_subset v hv hcv
 
 lemma mem_approvedCandidates_iff (inst : ABCInstance V C k) (c : C) :
     c ∈ approvedCandidates inst ↔ c ∈ inst.candidates ∧ (inst.supporters c).Nonempty := by
@@ -629,11 +623,6 @@ theorem seq_phragmen_committee_monotonicity_up
   -- 3. Since loads increase, s-values increase: s_c^{(k)} ≥ s_c^{(j)} ≥ s^{(j)}
   -- 4. So s_c^{(k)} ≥ max_j s^{(j)} = budget
   -- 5. By final_loads_le_budget: load(v) ≤ budget ≤ s_c^{(k)}
-  -- best ∉ w_transferred.committee (since transfer preserves committee)
-  have hbest_not_trans_comm : best ∉ w_transferred.committee := by
-    rw [w.transfer_committee hcompat]
-    exact hbest_not_comm
-
   have hloads_le : ∀ v ∈ inst'.supporters best, w_transferred.final_loads v ≤ s_val := by
     intro v hv
     have hv_voter : v ∈ inst'.voters := by

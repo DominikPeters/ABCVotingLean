@@ -225,21 +225,6 @@ theorem typeIntegrallyFeasible_of_strict_zeroOne_five_of_reductionData
     inst u x hk hV hunonneg hxfeas hxu hone hxstrict
     hred.deleteVoter hred.zeroBoundary hred.oneBoundary hred.lowDegree hsize
 
-lemma exists_typeFractionallyFeasible_sub_single_of_not_weights_lt_one
-    (inst : ABCInstance V C k) (u : V → ℤ) (hk : 2 ≤ k)
-    (hnot : ¬ ∀ x : TypeFractionalCommittee V,
-      IsTypeFractionalFeasibleTotal inst x →
-      (∀ i : V, (u i : ℝ) ≤ typeFractionalUtility x i) →
-      ∀ R : Finset V, R ∈ availableTypes inst → x R < 1) :
-    ∃ Rstar : Finset V,
-      Rstar ∈ availableTypes inst ∧
-      TypeFractionallyFeasibleUtility (decrementCommitteeSizeInstance inst hk)
-        (fun i => u i - if i ∈ Rstar then 1 else 0) := by
-  rcases exists_available_weight_ge_one_of_not_weights_lt_one inst u hnot with
-    ⟨x, hxfeas, hxu, Rstar, hRstar, hxRstar⟩
-  exact ⟨Rstar, hRstar,
-    typeFractionallyFeasible_sub_single_of_weight_ge_one inst u Rstar hk x hxfeas hxu hxRstar⟩
-
 theorem typeIntegralizable_deleteVoterInstance_of_card_voters_le_five_nested
     (inst : ABCInstance V C k)
     (hV : Fintype.card V ≤ 5)

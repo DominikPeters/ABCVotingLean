@@ -18,6 +18,12 @@ This is `⋃ i ∈ voters, approves i` as a `Finset`.
 def approvedCandidates (inst : ABCInstance V C k) : Finset C :=
   inst.voters.biUnion inst.approves
 
+lemma approvedCandidates_subset_candidates (inst : ABCInstance V C k) :
+    inst.approvedCandidates ⊆ inst.candidates := by
+  intro c hc
+  rcases Finset.mem_biUnion.mp hc with ⟨v, hv, hcv⟩
+  exact inst.approves_subset v hv hcv
+
 /--
 An instance is *plentiful* if there are at least `k` distinct approved candidates in total.
 

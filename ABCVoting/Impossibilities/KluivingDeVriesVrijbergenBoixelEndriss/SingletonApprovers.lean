@@ -170,7 +170,6 @@ theorem singleton_approvers_elected
     (c : C)
     (hc : c ∈ inst.candidates)
     (h_size : inst.singleton_party_size c * k ≥ inst.voters.card)
-    (_hexcl : is_exclusive_singleton inst c)
     (f : ABCRule V C k)
     (hwf : f.IsWellFormed)
     (hprop : f.SatisfiesMinimalProportionality)
@@ -216,7 +215,6 @@ theorem singleton_approvers_elected
         simp [instS', profile_with_switched, hi_non_singleton]
 
       have hvar : instS.is_i_variant instS' i := by
-        refine ⟨rfl, rfl, ?_⟩
         intro v hv hne
         simp [instS, instS', profile_with_switched, hne]
 
@@ -300,7 +298,7 @@ theorem singleton_approvers_elected
     intro v
     exact h_approves_eq v (by simp)
   have h_ext : f (profile_with_switched inst c (non_singleton_voters inst c)) = f inst :=
-    f.extensional _ _ h_approves_eq_all
+    congrArg f.apply (ABCInstance.ext_of_approves _ _ h_approves_eq_all)
   intro W hW
   have hW' : W ∈ f (profile_with_switched inst c (non_singleton_voters inst c)) := by
     simpa [h_ext] using hW

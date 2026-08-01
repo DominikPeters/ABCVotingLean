@@ -17,7 +17,6 @@ import ABCVoting.ABCRule
 -- AXIOMS AND PROPERTIES
 -- ============================================================================
 
-import ABCVoting.Axioms.Basic
 import ABCVoting.Axioms.JRAxioms
 import ABCVoting.Axioms.Core
 import ABCVoting.Axioms.Pareto

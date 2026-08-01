@@ -213,54 +213,6 @@ theorem W_not_in_core : ¬inst.is_in_core W := by
   simp only [inst] at hv_util hv_prefer
   omega
 
--- PAV SCORE COMPUTATION (for verification)
--- ============================================================================
-
-/-- Helper: compute harmonic number as a rational. -/
-noncomputable def H (n : ℕ) : ℚ := ABCInstance.harmonic n
-
-/-- H(2) = 3/2. -/
-lemma H_2 : H 2 = 3/2 := by
-  simp only [H, ABCInstance.harmonic]
-  norm_num [Finset.sum_range_succ]
-
-/-- H(6) = 49/20. -/
-lemma H_6 : H 6 = 49/20 := by
-  simp only [H, ABCInstance.harmonic]
-  norm_num [Finset.sum_range_succ]
-
-/-- PAV score of W. -/
-lemma pav_score_W : inst.pav_score W = 79/10 := by
-  simp only [ABCInstance.pav_score, voters]
-  have hsum :
-      (∑ x ∈ inst.voters, ABCInstance.harmonic #(W ∩ inst.approves x)) =
-        ABCInstance.harmonic #(W ∩ inst.approves 0) +
-          ABCInstance.harmonic #(W ∩ inst.approves 1) +
-          ABCInstance.harmonic #(W ∩ inst.approves 2) +
-          ABCInstance.harmonic #(W ∩ inst.approves 3) := by
-    simp [inst, voters, Fin.sum_univ_four]
-  rw [hsum]
-  change ABCInstance.harmonic #(W ∩ approves 0) +
-      ABCInstance.harmonic #(W ∩ approves 1) +
-      ABCInstance.harmonic #(W ∩ approves 2) +
-      ABCInstance.harmonic #(W ∩ approves 3) = 79 / 10
-  -- Compute each intersection cardinality
-  have h0 : (W ∩ approves 0).card = 2 := by decide
-  have h1 : (W ∩ approves 1).card = 2 := by decide
-  have h2 : (W ∩ approves 2).card = 6 := by decide
-  have h3 : (W ∩ approves 3).card = 6 := by decide
-  simp only [h0, h1, h2, h3]
-  -- Use harmonic values: H(2) = 3/2, H(6) = 49/20
-  have hH2 : ABCInstance.harmonic 2 = 3/2 := by
-    simp only [ABCInstance.harmonic]
-    norm_num [Finset.sum_range_succ]
-  have hH6 : ABCInstance.harmonic 6 = 49/20 := by
-    simp only [ABCInstance.harmonic]
-    norm_num [Finset.sum_range_succ]
-  simp only [hH2, hH6]
-  -- 3/2 + 3/2 + 49/20 + 49/20 = 3 + 49/10 = 79/10
-  norm_num
-
 -- ============================================================================
 -- W IS A PAV WINNER
 -- ============================================================================
@@ -594,19 +546,6 @@ lemma harmonic_3 : ABCInstance.harmonic 3 = 11/6 := by
   norm_num [Finset.sum_range_succ]
 
 /--
-Harmonic H(1) = 1.
--/
-lemma harmonic_1 : ABCInstance.harmonic 1 = 1 := by
-  simp only [ABCInstance.harmonic]
-  norm_num [Finset.sum_range_succ]
-
-/--
-Harmonic H(0) = 0.
--/
-lemma harmonic_0 : ABCInstance.harmonic 0 = 0 := by
-  simp only [ABCInstance.harmonic, Finset.sum_range_zero]
-
-/--
 The harmonic function is monotone.
 -/
 lemma harmonic_mono' {a b : ℕ} (h : a ≤ b) : ABCInstance.harmonic a ≤ ABCInstance.harmonic b :=
@@ -638,30 +577,12 @@ lemma utility_v1_le_3 (W' : Finset Candidate) : (W' ∩ approves 1).card ≤ 3 :
     _ = 3 := by decide
 
 /--
-Harmonic H(6) = 49/20 = 147/60.
--/
-lemma harmonic_6_alt : ABCInstance.harmonic 6 = 147/60 := by
-  simp only [ABCInstance.harmonic]
-  norm_num [Finset.sum_range_succ]
-
-/--
-Harmonic H(2) = 3/2 = 90/60.
--/
-lemma harmonic_2_alt : ABCInstance.harmonic 2 = 90/60 := by
-  simp only [ABCInstance.harmonic]
-  norm_num [Finset.sum_range_succ]
-
-/--
 W is a PAV winner: it has maximal PAV score among all size-k committees.
 
 Proof strategy: For any committee W' with |W'| = 8, let d = |W' ∩ D| where
 D = {4,5,6,7,8,9}. We have d ∈ {4, 5, 6}.
 
 The PAV score is: H(u₀) + H(u₁) + 2·H(d) where u₀, u₁ ≤ 3.
-
-- If d = 6: score ≤ 2·H(3) + 2·H(6) = 22/6 + 294/60 = 514/60.
-  But W achieves 2·H(2) + 2·H(6) = 79/10 = 474/60 when u₀ = u₁ = 2.
-  Actually the max with d=6 needs u₀ + u₁ + d ≤ 8 constraint...
 
 The key observation is that H is concave (diminishing returns), so spreading
 approval across more candidates is suboptimal compared to concentrating it.
@@ -731,11 +652,6 @@ theorem W_is_pav_winner : inst.is_pav_winner W := by
   have hH2 : ABCInstance.harmonic 2 = 3/2 := by
     simp only [ABCInstance.harmonic]
     norm_num [Finset.sum_range_succ]
-  -- The RHS = 2*H(2) + 2*H(6) = 79/10
-  -- The upper bound = 2*H(3) + 2*H(6) = 22/6 + 49/10 = 110/30 + 147/30 = 257/30
-  -- But 257/30 > 79/10 = 237/30, so we need a tighter bound!
-  -- Actually the issue is that when d = 6, we must have u0 + u1 ≤ 2 (not 6)
-  -- Let me use interval_cases to handle each case properly
   rcases hd_range with hd4 | hd5 | hd6
   · -- Case d = 4
     simp only [hd4]

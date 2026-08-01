@@ -11,19 +11,18 @@ variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
 -- ============================================================================
 
 /--
-An ABC voting rule for committee size k is a structure with:
-- An apply function that maps an ABCInstance to a set of committees
-- An extensionality property: the rule's output depends only on the voters,
-  candidates, and approval ballots of voters (not on the parameter k)
+An ABC voting rule for committee size k wraps an apply function that maps an
+ABCInstance to a set of committees.
 
 The rule may return multiple committees (irresolute) or exactly one (resolute).
+
+Note that every such rule is automatically extensional (its output depends only
+on the approval ballots), because `approves` is the only data field of
+`ABCInstance`; see `ABCInstance.ext_of_approves`.
 -/
 structure ABCRule (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
     (k : ℕ) where
   apply : ABCInstance V C k → Finset (Finset C)
-  extensional : ∀ inst inst',
-    (∀ v : V, inst.approves v = inst'.approves v) →
-    apply inst = apply inst'
 
 /--
 Coerce ABCRule to a function via its apply field.
@@ -145,23 +144,15 @@ noncomputable def ABCRule.toResolute (f : ABCRule V C k) (hres : f.IsResolute) :
 
 /--
 Convert a ResoluteABCRule to an ABCRule.
-Requires a proof that the resolute rule is extensional.
 -/
-def ResoluteABCRule.toABCRule (f : ResoluteABCRule V C k)
-    (hext : ∀ inst inst' : ABCInstance V C k,
-      (∀ v : V, inst.approves v = inst'.approves v) →
-      f inst = f inst') : ABCRule V C k where
+def ResoluteABCRule.toABCRule (f : ResoluteABCRule V C k) : ABCRule V C k where
   apply inst := {f inst}
-  extensional := fun inst inst' ha => by simp [hext inst inst' ha]
 
 /--
 A ResoluteABCRule converted to ABCRule is resolute.
 -/
-lemma ResoluteABCRule.toABCRule_isResolute (f : ResoluteABCRule V C k)
-    (hext : ∀ inst inst' : ABCInstance V C k,
-      (∀ v : V, inst.approves v = inst'.approves v) →
-      f inst = f inst') :
-    (f.toABCRule hext).IsResolute := by
+lemma ResoluteABCRule.toABCRule_isResolute (f : ResoluteABCRule V C k) :
+    f.toABCRule.IsResolute := by
   intro inst
   simp [ResoluteABCRule.toABCRule]
 
@@ -178,7 +169,7 @@ lemma ABCRule.resolute_ballot_ext (f : ABCRule V C k)
     (hres : f.IsResolute)
     (ha : ∀ v : V, inst.approves v = inst'.approves v) :
     f.resolute_committee inst hres = f.resolute_committee inst' hres := by
-  have heq : f inst = f inst' := f.extensional inst inst' ha
+  have heq : f inst = f inst' := congrArg f.apply (ABCInstance.ext_of_approves inst inst' ha)
   -- Both committees are the unique element of f inst = f inst'
   have h1 : f.resolute_committee inst hres ∈ f inst :=
     f.resolute_committee_mem inst hres

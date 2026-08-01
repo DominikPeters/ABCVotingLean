@@ -31,7 +31,7 @@ open Finset BigOperators
 
 namespace ABCInstance
 
-variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] [LinearOrder V] [LinearOrder C] {k : ℕ}
+variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] [LinearOrder C] {k : ℕ}
 
 -- ============================================================================
 -- COMPUTING s-VALUE FOR A CANDIDATE
@@ -49,13 +49,6 @@ def compute_s_value (inst : ABCInstance V C k) (loads : V → ℚ) (c : C) : ℚ
   let supporters := inst.supporters c
   let num := 1 + ∑ i ∈ supporters, loads i
   (num, supporters.card)
-
-/--
-Compare two s-values given as (numerator, denominator) pairs.
-s₁ = n₁/d₁ ≤ s₂ = n₂/d₂ iff n₁ * d₂ ≤ n₂ * d₁
--/
-def s_value_le (s1 s2 : ℚ × ℕ) : Bool :=
-  s1.1 * s2.2 ≤ s2.1 * s1.2
 
 /--
 Get the actual s-value as a rational (for load updates).
@@ -181,29 +174,12 @@ def seq_phragmen_algorithm_list (inst : ABCInstance V C k) : List C :=
   seq_phragmen_loop_list inst (seq_phragmen_initial_state inst k) []
 
 -- ============================================================================
--- LOADS OUTPUT (for debugging / verification)
--- ============================================================================
-
-/--
-State after running the full algorithm (includes final loads).
--/
-def seq_phragmen_final_state (inst : ABCInstance V C k) : SeqPhragmenState V C k inst :=
-  let loop := fun state =>
-    if state.rounds_remaining = 0 then state
-    else
-      let new_state := seq_phragmen_step inst state
-      if new_state.rounds_remaining = state.rounds_remaining then state
-      else new_state
-  -- Run k iterations
-  (List.range k).foldl (fun s _ => loop s) (seq_phragmen_initial_state inst k)
-
--- ============================================================================
 -- BASIC PROPERTIES
 -- ============================================================================
 
 section BasicLemmas
 
-omit [LinearOrder V] [LinearOrder C] in
+omit [LinearOrder C] in
 lemma s_value_rat_eq (inst : ABCInstance V C k) (loads : V → ℚ) (c : C)
     (h : (inst.supporters c).Nonempty) :
     s_value_rat (compute_s_value inst loads c) =
@@ -213,7 +189,7 @@ lemma s_value_rat_eq (inst : ABCInstance V C k) (loads : V → ℚ) (c : C)
     exact Finset.card_ne_zero.mpr h
   simp [hcard, s_value_num]
 
-omit [LinearOrder V] [LinearOrder C] in
+omit [LinearOrder C] in
 lemma update_loads_nonneg (inst : ABCInstance V C k) (loads : V → ℚ) (c : C) (s : ℚ)
     (hloads : ∀ v, 0 ≤ loads v) (hs : 0 ≤ s) :
     ∀ v, 0 ≤ update_loads inst loads c s v := by
@@ -223,14 +199,7 @@ lemma update_loads_nonneg (inst : ABCInstance V C k) (loads : V → ℚ) (c : C)
   · simp [hcv, hs]
   · simp [hcv, hloads v]
 
-omit [LinearOrder V] [LinearOrder C] in
-lemma approvedCandidates_subset_candidates (inst : ABCInstance V C k) :
-    inst.approvedCandidates ⊆ inst.candidates := by
-  intro c hc
-  rcases Finset.mem_biUnion.mp hc with ⟨v, hv, hcv⟩
-  exact inst.approves_subset v hv hcv
-
-omit [LinearOrder V] [LinearOrder C] in
+omit [LinearOrder C] in
 lemma mem_approvedCandidates_iff_supporters_nonempty (inst : ABCInstance V C k) (c : C) :
     c ∈ inst.approvedCandidates ↔ (inst.supporters c).Nonempty := by
   constructor
@@ -244,7 +213,7 @@ lemma mem_approvedCandidates_iff_supporters_nonempty (inst : ABCInstance V C k) 
     have hcv : c ∈ inst.approves v := (Finset.mem_filter.mp hv).2
     exact Finset.mem_biUnion.mpr ⟨v, hv', hcv⟩
 
-omit [LinearOrder V] [LinearOrder C] in
+omit [LinearOrder C] in
 lemma exists_candidate_with_supporters_of_card_lt (inst : ABCInstance V C k)
     (selected : Finset C) (hsubset : selected ⊆ inst.approvedCandidates)
     (hcard : selected.card < inst.approvedCandidates.card) :
@@ -268,7 +237,7 @@ lemma exists_candidate_with_supporters_of_card_lt (inst : ABCInstance V C k)
     (mem_approvedCandidates_iff_supporters_nonempty inst c).1 hc_appr
   exact ⟨c, Finset.mem_sdiff.mpr ⟨hc_cand, hc_sel⟩, hsup⟩
 
-omit [LinearOrder V] [LinearOrder C] in
+omit [LinearOrder C] in
 lemma exists_candidate_with_supporters_of_plentiful (inst : ABCInstance V C k)
     (selected : Finset C) (hsubset : selected ⊆ inst.approvedCandidates)
     (hcard : selected.card < k) (hpl : inst.plentiful) :
@@ -277,7 +246,6 @@ lemma exists_candidate_with_supporters_of_plentiful (inst : ABCInstance V C k)
     lt_of_lt_of_le hcard hpl
   exact exists_candidate_with_supporters_of_card_lt inst selected hsubset hcard'
 
-omit [LinearOrder V] in
 lemma seq_phragmen_find_best_candidate_some_of_exists (inst : ABCInstance V C k) (loads : V → ℚ)
     (selected : Finset C)
     (hex : ∃ c ∈ inst.candidates \ selected, (inst.supporters c).Nonempty) :
@@ -327,7 +295,6 @@ lemma seq_phragmen_find_best_candidate_some_of_exists (inst : ABCInstance V C k)
         simpa [hcandidates] using hlist
       exact ⟨c', s', by simp [hlist']⟩
 
-omit [LinearOrder V] in
 lemma seq_phragmen_find_best_candidate_mem (inst : ABCInstance V C k) (loads : V → ℚ)
     (already_selected : Finset C) (c : C) (s : ℚ)
     (h : seq_phragmen_find_best_candidate inst loads already_selected = some (c, s)) :
@@ -382,7 +349,6 @@ lemma seq_phragmen_find_best_candidate_mem (inst : ABCInstance V C k) (loads : V
       simpa [havailable] using hc_avail
     exact (Finset.mem_sort (s := inst.candidates \ already_selected) (r := (· ≤ ·))).1 hc_list'
 
-omit [LinearOrder V] in
 lemma seq_phragmen_find_best_candidate_supporters_nonempty (inst : ABCInstance V C k) (loads : V → ℚ)
     (already_selected : Finset C) (c : C) (s : ℚ)
     (h : seq_phragmen_find_best_candidate inst loads already_selected = some (c, s)) :
@@ -436,7 +402,6 @@ lemma seq_phragmen_find_best_candidate_supporters_nonempty (inst : ABCInstance V
       exact Finset.card_pos.mp hcard
     · simp [hpos] at ha_eq
 
-omit [LinearOrder V] in
 lemma seq_phragmen_find_best_candidate_value (inst : ABCInstance V C k) (loads : V → ℚ)
     (already_selected : Finset C) (c : C) (s : ℚ)
     (h : seq_phragmen_find_best_candidate inst loads already_selected = some (c, s)) :
@@ -485,7 +450,6 @@ lemma seq_phragmen_find_best_candidate_value (inst : ABCInstance V C k) (loads :
       simpa [hc, hs] using hs'.symm
     · simp [hpos] at ha_eq
 
-omit [LinearOrder V] in
 lemma seq_phragmen_find_best_candidate_minimal (inst : ABCInstance V C k) (loads : V → ℚ)
     (already_selected : Finset C) (c : C) (s : ℚ)
     (h : seq_phragmen_find_best_candidate inst loads already_selected = some (c, s)) :
@@ -547,7 +511,6 @@ lemma seq_phragmen_find_best_candidate_minimal (inst : ABCInstance V C k) (loads
     have hle := List.le_of_mem_argmin (f := fun cs => cs.2) hc'_mem' hmem_arg
     simpa using hle
 
-omit [LinearOrder V] in
 def seq_phragmen_round_of_state (inst : ABCInstance V C k)
     (state : SeqPhragmenState V C k inst) (c : C) (s : ℚ)
     (hbest : seq_phragmen_find_best_candidate inst state.loads state.selected = some (c, s))
@@ -701,7 +664,6 @@ end WitnessConstruction
 -- ALGORITHM → OUTCOME (PLENTIFUL INSTANCES)
 -- ============================================================================
 
-omit [LinearOrder V] in
 theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k)
     (hpl : inst.plentiful) :
     is_seq_phragmen_outcome inst (seq_phragmen_algorithm inst) := by
@@ -1006,7 +968,6 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
   -- 3. Construct the witness from step data.
   refine ⟨seq_phragmen_witness_of_steps inst hsteps hdistinct, ?_⟩
   -- 4. Relate the witness committee to `seq_phragmen_algorithm`.
-  -- TODO: show the committee from the witness equals the algorithm’s output.
   let w := seq_phragmen_witness_of_steps inst hsteps hdistinct
   have hcard_final :
       (seq_phragmen_state_at inst k).selected.card = k := by
@@ -1063,10 +1024,6 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
     apply Finset.eq_of_subset_of_card_le hcommittee_subset
     simpa [hcommittee_card, hfinal_card]
   simpa [hcommittee_eq, seq_phragmen_algorithm]
-
--- TODO: Once `seq_phragmen_find_best_candidate_some_of_exists` is proved, finish:
--- - `seq_phragmen_stepdata_exists_of_plentiful`
--- - `seq_phragmen_algorithm_is_outcome_of_plentiful`
 
 end ABCInstance
 

@@ -379,7 +379,7 @@ lemma delta_voter_pos_of_prefers_same_size (inst : ABCInstance V C k) (W T : Fin
     (delta_A_pos_of_eq T_minus_W a b c (by simpa [hWmTm] using ha_bound) hc_bound hca)
 
 -- ============================================================================
--- SWAPPING SUM DECOMPOSITION (TODO)
+-- SWAPPING SUM DECOMPOSITION
 -- ============================================================================
 
 /--

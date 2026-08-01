@@ -51,11 +51,9 @@ lemma dummy_in_committee (k : ℕ)
       (extend_instance k inst).singleton_party_size (dummy_candidate k) * (k + 1) ≥
         (extend_instance k inst).voters.card := by
     simpa [hsing, Nat.one_mul] using hvoters_le
-  have hexcl : is_exclusive_singleton (extend_instance k inst) (dummy_candidate k) :=
-    dummy_exclusive_singleton (k := k) inst
   exact singleton_approvers_elected
     (inst := extend_instance k inst) (c := dummy_candidate k)
-    hcand h_size hexcl f hwf hprop hsp
+    hcand h_size f hwf hprop hsp
 
 -- ============================================================================
 -- VARIANT LIFTING TO EXTENDED INSTANCES
@@ -65,22 +63,18 @@ lemma extend_instance_is_variant (k : ℕ)
     (inst inst' : ABCInstance (Fin k) (Fin (k + 1)) k) (i : Fin k)
     (hvar : inst.is_i_variant inst' i) :
     (extend_instance k inst).is_i_variant (extend_instance k inst') (embed_voter k i) := by
-  rcases hvar with ⟨_hv, _hc, ha⟩
-  refine ⟨?_, ?_, ?_⟩
-  · simp [ABCInstance.voters]
-  · simp [ABCInstance.candidates]
-  · intro v _hvv hne
-    by_cases hlt : v.val < k
-    · let v0 : Fin k := ⟨v.val, hlt⟩
-      have hne0 : v0 ≠ i := by
-        intro hEq
-        apply hne
-        have hv_val : v.val = i.val := by simpa [v0] using congrArg Fin.val hEq
-        apply Fin.ext
-        simpa [embed_voter] using hv_val
-      have ha0 : inst.approves v0 = inst'.approves v0 := ha v0 (by simp) hne0
-      simp [extend_instance, hlt, v0, ha0]
-    · simp [extend_instance, hlt]
+  intro v _hvv hne
+  by_cases hlt : v.val < k
+  · let v0 : Fin k := ⟨v.val, hlt⟩
+    have hne0 : v0 ≠ i := by
+      intro hEq
+      apply hne
+      have hv_val : v.val = i.val := by simpa [v0] using congrArg Fin.val hEq
+      apply Fin.ext
+      simpa [embed_voter] using hv_val
+    have ha0 : inst.approves v0 = inst'.approves v0 := hvar v0 (by simp) hne0
+    simp [extend_instance, hlt, v0, ha0]
+  · simp [extend_instance, hlt]
 
 -- ============================================================================
 -- PREFERENCE TRANSLATION THROUGH PROJECT COMMITTEE
@@ -220,18 +214,6 @@ noncomputable def induced_rule (k : ℕ)
     ABCRule (Fin k) (Fin (k + 1)) k where
   apply inst :=
     (f (extend_instance k inst)).image (project_committee k)
-  extensional := by
-    intro inst inst' ha
-    classical
-    have h_ext : f (extend_instance k inst) = f (extend_instance k inst') := by
-      apply f.extensional
-      intro v
-      by_cases hlt : v.val < k
-      · let v0 : Fin k := ⟨v.val, hlt⟩
-        have ha0 : inst.approves v0 = inst'.approves v0 := ha v0
-        simp [extend_instance, hlt, v0, ha0]
-      · simp [extend_instance, hlt]
-    simp [h_ext]
 
 lemma induced_rule_wellFormed (k : ℕ)
     (f : ABCRule (Fin (k + 1)) (Fin (k + 2)) (k + 1))

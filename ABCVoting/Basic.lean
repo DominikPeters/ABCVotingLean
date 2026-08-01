@@ -27,6 +27,20 @@ namespace ABCInstance
 
 variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {k : ℕ}
 
+/--
+Two ABC instances with the same approval ballots are equal.
+
+The only data field of `ABCInstance` is `approves`; the remaining fields are
+propositions, so equality follows by proof irrelevance.  As a consequence, every
+function on `ABCInstance` is automatically extensional in the ballots.
+-/
+@[ext]
+theorem ext_of_approves (inst inst' : ABCInstance V C k)
+    (h : ∀ v, inst.approves v = inst'.approves v) : inst = inst' := by
+  cases inst; cases inst'
+  simp only [ABCInstance.mk.injEq]
+  funext v; exact h v
+
 -- Backward-compatible shims during migration.
 @[simp] def voters (_inst : ABCInstance V C k) : Finset V := Finset.univ
 @[simp] def candidates (_inst : ABCInstance V C k) : Finset C := Finset.univ

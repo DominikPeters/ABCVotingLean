@@ -202,14 +202,6 @@ noncomputable def induced_rule (k q : ℕ) (hq : 0 < q)
     (f : ABCRule (Fin (q * k)) (Cand k) k) :
     ABCRule (Fin k) (Cand k) k where
   apply inst := f (expand_voters k q hq inst)
-  extensional := by
-    intro inst inst' ha
-    apply f.extensional
-    intro v
-    have hballot :
-        inst.approves (finProdFinEquiv.symm v).2 =
-          inst'.approves (finProdFinEquiv.symm v).2 := ha _
-    simpa [expand_voters, hballot]
 
 lemma induced_rule_wellFormed (k q : ℕ) (hq : 0 < q)
     (f : ABCRule (Fin (q * k)) (Cand k) k) (hwf : IsWellFormedOnPlentiful f) :
@@ -276,7 +268,7 @@ lemma chain_instance_zero_output (k q : ℕ) (hq : 0 < q)
     (hvar : inst.is_i_variant inst' i)
     (f : ABCRule (Fin (q * k)) (Cand k) k) :
     f (chain_instance k q hq inst inst' i hvar 0) = f (expand_voters k q hq inst) := by
-  apply f.extensional
+  refine congrArg f.apply (ABCInstance.ext_of_approves _ _ ?_)
   intro v
   simp [chain_instance, expand_voters, Nat.not_lt_zero]
 
@@ -286,7 +278,7 @@ lemma chain_instance_ge_q_output (k q : ℕ) (hq : 0 < q)
     (hvar : inst.is_i_variant inst' i) (t : ℕ) (ht : t ≥ q)
     (f : ABCRule (Fin (q * k)) (Cand k) k) :
     f (chain_instance k q hq inst inst' i hvar t) = f (expand_voters k q hq inst') := by
-  apply f.extensional
+  refine congrArg f.apply (ABCInstance.ext_of_approves _ _ ?_)
   intro v
   set p := finProdFinEquiv.symm v with hp_def
   have hp_pair : p = (v.divNat, v.modNat) := by
@@ -300,7 +292,7 @@ lemma chain_instance_ge_q_output (k q : ℕ) (hq : 0 < q)
   · have hmod_ne : ¬v.modNat = i := by simpa [hp_pair] using h
     have hp2_mem : v.modNat ∈ inst.voters := by simp
     have hsame : inst.approves v.modNat = inst'.approves v.modNat :=
-      hvar.2.2 (v.modNat) hp2_mem hmod_ne
+      hvar (v.modNat) hp2_mem hmod_ne
     simp [chain_instance, expand_voters, hmod_ne, hsame]
 
 -- ApprovedCandidates of chain_instance includes those of non-i voters
@@ -374,7 +366,7 @@ lemma chain_instance_plentiful_ge (k q : ℕ) (hq : 0 < q)
     (hpl' : inst'.plentiful) :
     (chain_instance k q hq inst inst' i hvar t).plentiful := by
   classical
-  -- At t ≥ q, chain_instance equals expand_voters inst' (via f.extensional)
+  -- At t ≥ q, chain_instance equals expand_voters inst' (by ballot extensionality)
   -- We prove plentiful directly using similar approach
   unfold ABCInstance.plentiful
   have hsub : inst'.approvedCandidates ⊆
@@ -398,8 +390,8 @@ lemma chain_instance_plentiful_ge (k q : ℕ) (hq : 0 < q)
       exact Finset.mem_biUnion.mpr ⟨i', hi'_mem, hi'_approves⟩
     · -- c is approved by voter v ≠ i in inst'
       -- By hvar, inst.approves v = inst'.approves v for v ≠ i
-      have hv_inst : v ∈ inst.voters := by rw [hvar.1]; exact hv
-      have happroves_eq : inst.approves v = inst'.approves v := hvar.2.2 v hv_inst hvi
+      have hv_inst : v ∈ inst.voters := by simp
+      have happroves_eq : inst.approves v = inst'.approves v := hvar v hv_inst hvi
       have hcv_inst : c ∈ inst.approves v := by rw [happroves_eq]; exact hcv
       exact chain_instance_approvedCandidates_of_non_i k q hq inst inst' i hvar t c
             ⟨v, hv_inst, hvi, hcv_inst⟩
@@ -418,45 +410,39 @@ lemma chain_instance_step_variant (k q : ℕ) (hq : 0 < q)
     chain_t.is_i_variant chain_t1 voter_t := by
   classical
   intro chain_t chain_t1 voter_t
-  constructor
-  · -- voters are equal
-    rfl
-  constructor
-  · -- candidates are equal
-    rfl
-  · -- approvals agree for v ≠ voter_t
-    intro v _ hne
-    show chain_t.approves v = chain_t1.approves v
-    simp only [chain_t, chain_t1, chain_instance]
-    set p := finProdFinEquiv.symm v with hp_def
-    by_cases h : p.2 = i
-    · -- v is a copy of voter i
-      -- We need to show the conditions differ: p.1.1 < t vs p.1.1 < t + 1
-      -- If p = (t, i), then v = voter_t, contradiction with hne
-      -- Otherwise, either both are < t, or p.1.1 = t and we get voter_t = v
-      by_cases hpt : p.1.1 < t
-      · -- p.1.1 < t implies p.1.1 < t + 1
-        simp only [h, hpt, and_self, ↓reduceIte, Nat.lt_add_one_iff, Nat.le_of_lt hpt]
-      · -- p.1.1 ≥ t
-        by_cases hpt1 : p.1.1 < t + 1
-        · -- p.1.1 = t exactly
-          have heq : p.1.1 = t := Nat.eq_of_lt_succ_of_not_lt hpt1 hpt
-          -- Then v = finProdFinEquiv (⟨t, ht⟩, i) = voter_t
-          have hp1 : p.1 = ⟨t, ht⟩ := by
-            ext
-            simpa using heq
-          have hv_eq : v = voter_t := by
-            have hp_eq : p = (⟨t, ht⟩, i) := Prod.ext hp1 h
-            calc v = finProdFinEquiv (finProdFinEquiv.symm v) :=
-                     (finProdFinEquiv.apply_symm_apply v).symm
-                 _ = finProdFinEquiv p := rfl
-                 _ = finProdFinEquiv (⟨t, ht⟩, i) := by rw [hp_eq]
-                 _ = voter_t := rfl
-          exact absurd hv_eq hne
-        · -- p.1.1 ≥ t + 1, so both conditions are false
-          simp only [h, hpt, and_false, ↓reduceIte, hpt1]
-    · -- v is not a copy of voter i
-      simp only [h, false_and, ↓reduceIte]
+  -- approvals agree for v ≠ voter_t
+  intro v _ hne
+  show chain_t.approves v = chain_t1.approves v
+  simp only [chain_t, chain_t1, chain_instance]
+  set p := finProdFinEquiv.symm v with hp_def
+  by_cases h : p.2 = i
+  · -- v is a copy of voter i
+    -- We need to show the conditions differ: p.1.1 < t vs p.1.1 < t + 1
+    -- If p = (t, i), then v = voter_t, contradiction with hne
+    -- Otherwise, either both are < t, or p.1.1 = t and we get voter_t = v
+    by_cases hpt : p.1.1 < t
+    · -- p.1.1 < t implies p.1.1 < t + 1
+      simp only [h, hpt, and_self, ↓reduceIte, Nat.lt_add_one_iff, Nat.le_of_lt hpt]
+    · -- p.1.1 ≥ t
+      by_cases hpt1 : p.1.1 < t + 1
+      · -- p.1.1 = t exactly
+        have heq : p.1.1 = t := Nat.eq_of_lt_succ_of_not_lt hpt1 hpt
+        -- Then v = finProdFinEquiv (⟨t, ht⟩, i) = voter_t
+        have hp1 : p.1 = ⟨t, ht⟩ := by
+          ext
+          simpa using heq
+        have hv_eq : v = voter_t := by
+          have hp_eq : p = (⟨t, ht⟩, i) := Prod.ext hp1 h
+          calc v = finProdFinEquiv (finProdFinEquiv.symm v) :=
+                   (finProdFinEquiv.apply_symm_apply v).symm
+               _ = finProdFinEquiv p := rfl
+               _ = finProdFinEquiv (⟨t, ht⟩, i) := by rw [hp_eq]
+               _ = voter_t := rfl
+        exact absurd hv_eq hne
+      · -- p.1.1 ≥ t + 1, so both conditions are false
+        simp only [h, hpt, and_false, ↓reduceIte, hpt1]
+  · -- v is not a copy of voter i
+    simp only [h, false_and, ↓reduceIte]
 
 -- The approval that changes is inst.approves i → inst'.approves i
 lemma chain_instance_step_approval (k q : ℕ) (hq : 0 < q)

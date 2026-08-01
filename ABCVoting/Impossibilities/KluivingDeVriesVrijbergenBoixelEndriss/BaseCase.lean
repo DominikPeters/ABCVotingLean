@@ -373,7 +373,7 @@ lemma A'_only_acd (f : ABCRule V C k)
         simp [instA', mkInstance, allVoters]
       simp [hsize1, hvoters, k]
     have ha := singleton_approvers_elected (inst := instA') (c := a)
-      hcand hsize a_exclusive_A' f hwf hprop hsp W hW
+      hcand hsize f hwf hprop hsp W hW
     exact ha
   have hcW : c ∈ W := c_in_all_A' f hwf heff W hW
   have hdW : d ∈ W := d_in_all_A' f hwf heff W hW
@@ -406,7 +406,7 @@ lemma A''_only_bcd (f : ABCRule V C k)
         simp [instA'', mkInstance, allVoters]
       simp [hsize1, hvoters, k]
     have hb := singleton_approvers_elected (inst := instA'') (c := b)
-      hcand hsize b_exclusive_A'' f hwf hprop hsp W hW
+      hcand hsize f hwf hprop hsp W hW
     exact hb
   have hcW : c ∈ W := c_in_all_A'' f hwf heff W hW
   have hdW : d ∈ W := d_in_all_A'' f hwf heff W hW
@@ -457,7 +457,6 @@ theorem base_case_impossible
   have hA_no_bcd : comm_bcd ∉ f instA := by
     intro hbcd
     have hvar : instA.is_i_variant instA' v₂ := by
-      refine ⟨rfl, rfl, ?_⟩
       intro v _ hne
       fin_cases v <;>
         simp [instA, instA', mkInstance, P_A, P_A', v₁, v₂] at hne ⊢
@@ -525,7 +524,6 @@ theorem base_case_impossible
   have hA_no_acd : comm_acd ∉ f instA := by
     intro hacd
     have hvar : instA.is_i_variant instA'' v₃ := by
-      refine ⟨rfl, rfl, ?_⟩
       intro v _ hne
       fin_cases v <;>
         simp [instA, instA'', mkInstance, P_A, P_A'', v₁, v₂, v₃] at hne ⊢

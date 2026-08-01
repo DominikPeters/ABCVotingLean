@@ -67,14 +67,6 @@ lemma pav_score_inter_candidates (inst : ABCInstance V C k) (W : Finset C) :
 -- ============================================================================
 
 /--
-Helper lemma: PAV score depends only on voters and their approval ballots.
--/
-lemma pav_score_extensional (inst inst' : ABCInstance V C k) (W : Finset C)
-    (ha : ∀ v : V, inst.approves v = inst'.approves v) :
-    inst.pav_score W = inst'.pav_score W := by
-  simp [pav_score, ha]
-
-/--
 PAV as an ABC voting rule.
 
 Returns all committees of size k that maximize the PAV score.
@@ -83,23 +75,6 @@ This is an irresolute rule (may return multiple committees).
 noncomputable def PAV : ABCRule V C k where
   apply inst := inst.candidates.powersetCard k |>.filter (fun W =>
     ∀ W' ∈ inst.candidates.powersetCard k, inst.pav_score W' ≤ inst.pav_score W)
-  extensional := by
-    intro inst inst' ha
-    ext W
-    simp only [mem_filter, mem_powersetCard]
-    constructor
-    · intro ⟨⟨hW_sub, hW_card⟩, hW_max⟩
-      refine ⟨⟨by simpa using hW_sub, hW_card⟩, ?_⟩
-      intro W' ⟨hW'_sub, hW'_card⟩
-      rw [← pav_score_extensional inst inst' W' ha]
-      rw [← pav_score_extensional inst inst' W ha]
-      exact hW_max W' ⟨by simpa using hW'_sub, hW'_card⟩
-    · intro ⟨⟨hW_sub, hW_card⟩, hW_max⟩
-      refine ⟨⟨by simpa using hW_sub, hW_card⟩, ?_⟩
-      intro W' ⟨hW'_sub, hW'_card⟩
-      rw [pav_score_extensional inst inst' W' ha]
-      rw [pav_score_extensional inst inst' W ha]
-      exact hW_max W' ⟨by simpa using hW'_sub, hW'_card⟩
 
 /--
 A committee is in PAV's output if and only if it is a PAV winner.

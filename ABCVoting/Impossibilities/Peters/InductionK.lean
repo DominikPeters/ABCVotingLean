@@ -419,24 +419,8 @@ noncomputable def induced_rule (k : ℕ)
   (_hsp : Peters.SatisfiesResoluteStrategyproofnessOnPlentiful f) :
     ABCRule (Fin k) (Fin (k + 1)) k := by
   classical
-  let g : ResoluteABCRule (Fin k) (Fin (k + 1)) k :=
-    fun inst =>
-      project_committee k (f.resolute_committee (extend_instance k inst) hres)
-  refine g.toABCRule ?_
-  intro inst inst' ha
-  have hcomm :
-      f.resolute_committee (extend_instance k inst) hres =
-        f.resolute_committee (extend_instance k inst') hres := by
-    apply ABCRule.resolute_ballot_ext (f := f)
-      (inst := extend_instance k inst) (inst' := extend_instance k inst') (hres := hres)
-    intro v
-    by_cases hlt : v.val < k
-    · have hvEq : (⟨v.val, hlt⟩ : Fin k) = ⟨v.val, hlt⟩ := rfl
-      have ha0 : inst.approves ⟨v.val, hlt⟩ = inst'.approves ⟨v.val, hlt⟩ :=
-        ha ⟨v.val, hlt⟩
-      simp [extend_instance, hlt, ha0, hvEq]
-    · simp [extend_instance, hlt]
-  simp [g, hcomm]
+  exact ResoluteABCRule.toABCRule fun inst =>
+    project_committee k (f.resolute_committee (extend_instance k inst) hres)
 
 lemma induced_rule_wellFormed (k : ℕ)
     (f : ABCRule (Fin (k + 1)) (Fin (k + 2)) (k + 1))
@@ -751,23 +735,19 @@ theorem induction_k (k : ℕ) (_hk : 2 ≤ k)
     have hi_ext : embV i ∈ extInst.voters := by
       simp [extInst, ABCInstance.voters]
     have hvar_ext : extInst.is_i_variant extInst' (embV i) := by
-      rcases hvar with ⟨hv, hc, ha⟩
-      refine ⟨?_, ?_, ?_⟩
-      · simp [extInst, extInst', extend_instance, hv]
-      · simp [extInst, extInst', extend_instance, hc]
-      · intro v _hvv hne
-        by_cases hlt : v.val < k
-        · let v0 : Fin k := ⟨v.val, hlt⟩
-          have hne0 : v0 ≠ i := by
-            intro hEq
-            apply hne
-            have hv_val : v.val = i.val := by
-              simpa [v0] using congrArg Fin.val hEq
-            apply Fin.ext
-            simpa [embV, embed_voter] using hv_val
-          have ha0 : inst.approves v0 = inst'.approves v0 := ha v0 (by simp) hne0
-          simp [extInst, extInst', extend_instance, hlt, v0, ha0]
-        · simp [extInst, extInst', extend_instance, hlt]
+      intro v _hvv hne
+      by_cases hlt : v.val < k
+      · let v0 : Fin k := ⟨v.val, hlt⟩
+        have hne0 : v0 ≠ i := by
+          intro hEq
+          apply hne
+          have hv_val : v.val = i.val := by
+            simpa [v0] using congrArg Fin.val hEq
+          apply Fin.ext
+          simpa [embV, embed_voter] using hv_val
+        have ha0 : inst.approves v0 = inst'.approves v0 := hvar v0 (by simp) hne0
+        simp [extInst, extInst', extend_instance, hlt, v0, ha0]
+      · simp [extInst, extInst', extend_instance, hlt]
     have hsub_ext :
         extInst'.approves (embV i) ⊂ extInst.approves (embV i) := by
       have hlt : (embV i).val < k := by simpa [embV, embed_voter] using i.isLt
