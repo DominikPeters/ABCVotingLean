@@ -19,7 +19,6 @@ lemma Finset.subtype_univ_sum_eq_subtype_univ_sum {p q : α → Prop} (hpq : p =
     Finset.univ.sum f = Finset.univ.sum g := by
   subst hpq
   convert rfl
-  ext
   symm
   apply hfg
 

@@ -38,6 +38,7 @@ theorem equalityFarkas (A : Matrix I J F) (b : I → F) :
       intro w
       rw [←hAx w]
       finishit
+  · rfl
 
 /- The following two theorems could be given in much more generality.
 In our work, however, this is the only setting we provide.
@@ -59,7 +60,7 @@ theorem basicLinearAlgebra_lt (A : Matrix I J F) (b : I → F) :
         exact ⟨posPart_nonneg x, negPart_nonneg x⟩
       · rw [Matrix.fromCols_mulVec_sumElim, Matrix.neg_mulVec, ←Matrix.mulVec_neg, ←Matrix.mulVec_add, ←sub_eq_add_neg]
         convert hAx
-        aesop
+        all_goals aesop
     · intro ⟨x, _, hAx⟩
       use x ∘ Sum.inl - x ∘ Sum.inr
       rw [Matrix.mulVec_sub]
@@ -130,7 +131,8 @@ theorem inequalityFarkas [DecidableEq I] (A : Matrix I J F) (b : I → F) :
     refine ⟨y, ?_, hby⟩
     intro k
     cases k with
-    | inl i => simpa [A', Matrix.neg_mulVec] using dotProduct_nonneg_of_nonneg (Matrix.zero_le_one_elem · i) hy
+    | inl i =>
+        simpa [A', Matrix.transpose_fromCols, Matrix.fromRows_mulVec] using hy i
     | inr j => apply hAy
   · intro ⟨y, hAy, hby⟩
     have h1Ay : 0 ≤ (Matrix.fromRows (1 : Matrix I I F) Aᵀ *ᵥ y)

@@ -44,9 +44,9 @@ lemma liftCandPerm_symm (cand : Finset C) (σ : Equiv.Perm (CandSubtype cand)) :
       liftCandPerm cand σ.symm * liftCandPerm cand σ =
           liftCandPerm cand (σ.symm * σ) := by
             simpa using (liftCandPerm_mul (cand := cand) (ρ := σ.symm) (σ := σ)).symm
-      _ = liftCandPerm cand 1 := by simp
+      _ = liftCandPerm cand 1 := by simp [pull_end]
       _ = 1 := liftCandPerm_one cand
-  have hmul2 : (liftCandPerm cand σ).symm * liftCandPerm cand σ = 1 := by simp
+  have hmul2 : (liftCandPerm cand σ).symm * liftCandPerm cand σ = 1 := by simp [pull_end]
   have hEq :
       liftCandPerm cand σ.symm * liftCandPerm cand σ =
         (liftCandPerm cand σ).symm * liftCandPerm cand σ := by
@@ -68,7 +68,7 @@ lemma permuteStrongDual_one (cand : Finset C)
       φ v
   congr 1
   ext A
-  simp [permuteVectorR_sub_linear, permuteVectorR]
+  simp [permuteVectorR_sub_linear, permuteVectorR, pull_end]
 
 lemma permuteStrongDual_apply_permuteVectorR (cand : Finset C)
     (τ : Equiv.Perm C) (hCand : cand.image τ = cand)
@@ -77,7 +77,7 @@ lemma permuteStrongDual_apply_permuteVectorR (cand : Finset C)
       ⟨permuteVectorR τ (v : VectorR C), by
         have h := IsBallotVector.permuteR (cand := cand) (τ := τ)
           (v := (v : VectorR C)) v.property
-        simpa [hCand] using h⟩
+        simpa [ballotSubmodule, hCand] using h⟩
       = φ v := by
   simp [permuteStrongDual, permuteVectorR_sub_linear, permuteVectorR_symm]
 
@@ -279,7 +279,7 @@ lemma averaged_lift_equivariant (cand : Finset C)
             have h := IsBallotVector.permuteR (cand := cand)
               (τ := (liftCandPerm cand ρ).symm)
               (v := (v : VectorR C)) v.property
-            simpa [liftCandPerm_image_symm] using h⟩)
+            simpa [ballotSubmodule, liftCandPerm_image_symm] using h⟩)
       (g := fun ρ : Equiv.Perm (CandSubtype cand) =>
         (u0 (permuteCommittee (liftCandPerm cand ρ).symm W1)
             (permuteCommittee (liftCandPerm cand ρ).symm W2))
@@ -291,7 +291,7 @@ lemma averaged_lift_equivariant (cand : Finset C)
             have h2 := IsBallotVector.permuteR (cand := cand)
               (τ := (liftCandPerm cand ρ).symm)
               (v := permuteVectorR τ.symm (v : VectorR C)) h1'
-            simpa [liftCandPerm_image_symm] using h2⟩)
+            simpa [ballotSubmodule, liftCandPerm_image_symm] using h2⟩)
       (h := by
         intro ρ
         have hperm :
@@ -355,7 +355,7 @@ lemma lift_equivariance_apply (cand : Finset C)
           (v := (v : VectorR C)) v.property
         have hτ : cand.image τ = cand := by
           simpa [τ] using liftCandPerm_image (cand := cand) (σ := σ)
-        simpa [hτ] using h⟩
+        simpa [ballotSubmodule, hτ] using h⟩
       = u W1 W2 v := by
   intro τ
   have hτ : cand.image τ = cand := by
@@ -364,7 +364,7 @@ lemma lift_equivariance_apply (cand : Finset C)
     ⟨permuteVectorR τ (v : VectorR C), by
       have h := IsBallotVector.permuteR (cand := cand) (τ := τ)
         (v := (v : VectorR C)) v.property
-      simpa [hτ] using h⟩
+      simpa [ballotSubmodule, hτ] using h⟩
   have hEq := congrArg (fun ψ => ψ w) (hequiv W1 W2 σ)
   have hPerm :
       permuteStrongDual cand τ (liftCandPerm_image (cand := cand) (σ := σ)) (u W1 W2) w =
@@ -398,7 +398,7 @@ lemma lift_equivariance_apply_ballotUnit (cand : Finset C)
           have h := IsBallotVector.permuteR (cand := cand) (τ := τ)
             (v := ((ballotUnitSub cand A hA : ballotSubmodule cand) : VectorR C))
             (ballotUnitSub cand A hA).property
-          simpa [hτ] using h⟩ : ballotSubmodule cand) =
+          simpa [ballotSubmodule, hτ] using h⟩ : ballotSubmodule cand) =
         u W1 W2 (ballotUnitSub cand A hA) := by
     simpa [τ] using
       (lift_equivariance_apply (cand := cand) (u := u) (hequiv := hequiv)
@@ -408,7 +408,7 @@ lemma lift_equivariance_apply_ballotUnit (cand : Finset C)
         have h := IsBallotVector.permuteR (cand := cand) (τ := τ)
           (v := ((ballotUnitSub cand A hA : ballotSubmodule cand) : VectorR C))
           (ballotUnitSub cand A hA).property
-        simpa [hτ] using h⟩ : ballotSubmodule cand) =
+        simpa [ballotSubmodule, hτ] using h⟩ : ballotSubmodule cand) =
         ballotUnitSub cand (permuteCommittee τ A) hAτ := by
     ext B
     simp [ballotUnitSub, permuteVectorR_ballotUnit, ballotUnit]
@@ -2001,7 +2001,8 @@ lemma hyperplanes_averaged_sep_antisym (f : Rule C) (k : ℕ) (cand : Finset C)
         mem_interior_halfspace_pos (cand := cand) (φ := u0 W1 W2) (hφ := h12.2.2) hx'
       let σid : Equiv.Perm (CandSubtype cand) := 1
       have hφid_x : φ σid x = u0 W1 W2 x := by
-        simp [σid, φ, liftCandPerm_one, permuteStrongDual_one, permuteCommittee]
+        have hsymm1 : (1 : Equiv.Perm C).symm = 1 := rfl
+        simp [σid, φ, liftCandPerm_one, permuteStrongDual_one, permuteCommittee, hsymm1]
       let s : Finset (Equiv.Perm (CandSubtype cand)) := Finset.univ.erase σid
       have hsum_nonneg :
           0 ≤ Finset.sum s (fun σ => φ σ x) := by
@@ -2054,7 +2055,7 @@ lemma hyperplanes_averaged_sep_antisym (f : Rule C) (k : ℕ) (cand : Finset C)
           (fun t =>
             permuteStrongDual cand (liftCandPerm cand σ)
               (liftCandPerm_image (cand := cand) (σ := σ)) t) hbase
-      simpa [φ, ψ] using hperm
+      simpa [φ, ψ, permuteStrongDual] using hperm
     calc
       u W1 W2 v = (∑ σ : Equiv.Perm (CandSubtype cand), φ σ) v := by rfl
       _ = (∑ σ : Equiv.Perm (CandSubtype cand), -ψ σ) v := by
@@ -2160,7 +2161,7 @@ lemma hyperplanes_with_lift_equivariance_eval (f : Rule C) (k : ℕ) (cand : Fin
               (v := (v : VectorR C)) v.property
             have hτ : cand.image τ = cand := by
               simpa [τ] using liftCandPerm_image (cand := cand) (σ := σ)
-            simpa [hτ] using h⟩
+            simpa [ballotSubmodule, hτ] using h⟩
           = u W1 W2 v) := by
   rcases hyperplanes_with_lift_equivariance (f := f) (k := k) (cand := cand) (hne := hne)
       (hanon := hanon) (hcons := hcons) (hneu := hneu) (hbc := hbc) (hwf := hwf)

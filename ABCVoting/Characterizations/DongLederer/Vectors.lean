@@ -127,7 +127,7 @@ lemma countBallot_sumProfiles {V' : Type*} [Fintype V'] [DecidableEq V']
     have hfilterLeft :
         (S.filter (fun v => (Profile.sumProfiles P Q hcand).approves v = A)) =
           ((Finset.univ : Finset V).filter fun v => P.approves v = A).image Sum.inl := by
-      simpa [S] using
+      simpa [S, Profile.sumProfiles] using
         (Finset.filter_image (s := (Finset.univ : Finset V)) (f := Sum.inl)
           (p := fun v => (Profile.sumProfiles P Q hcand).approves v = A))
     calc
@@ -142,7 +142,7 @@ lemma countBallot_sumProfiles {V' : Type*} [Fintype V'] [DecidableEq V']
     have hfilterRight :
         (T.filter (fun v => (Profile.sumProfiles P Q hcand).approves v = A)) =
           ((Finset.univ : Finset V').filter fun v => Q.approves v = A).image Sum.inr := by
-      simpa [T] using
+      simpa [T, Profile.sumProfiles] using
         (Finset.filter_image (s := (Finset.univ : Finset V')) (f := Sum.inr)
           (p := fun v => (Profile.sumProfiles P Q hcand).approves v = A))
     calc

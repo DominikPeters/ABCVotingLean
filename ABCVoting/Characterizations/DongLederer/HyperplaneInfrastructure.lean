@@ -52,7 +52,10 @@ lemma permuteVectorR_linear_apply (τ : Equiv.Perm C) (v : VectorR C) :
   have h :=
     Equiv.piCongrLeft_apply_apply (P := fun _ : Finset C => ℝ) (e := Equiv.finsetCongr τ)
       (f := v) (a := (Equiv.finsetCongr τ).symm A)
-  simpa [permuteVectorR_linear, permuteVectorR, Equiv.finsetCongr_symm,
+  have hcoe :
+      (LinearEquiv.piCongrLeft ℝ (fun _ : Finset C => ℝ) (Equiv.finsetCongr τ)) v =
+        Equiv.piCongrLeft (fun _ : Finset C => ℝ) (Equiv.finsetCongr τ) v := rfl
+  simpa [permuteVectorR_linear, permuteVectorR, hcoe, Equiv.finsetCongr_symm,
     Equiv.finsetCongr_apply, Finset.map_eq_image, Finset.image_image, Function.comp] using h
 
 /--
@@ -130,9 +133,8 @@ lemma mem_winnerRegionHatC (f : Rule.{u} C) {V : Type u} [Fintype V] [DecidableE
   have hEqNat :
       gNatExt f P.candidates vNat hzeroNat hposNat =
         gHat f P.candidates (profileVectorRat P) (RatRep.ofProfile P) := by
-    simpa [vNat, profileVectorRat] using
-      (gNatExt_eq_of_rep (f := f) (cand := P.candidates) (v := vNat)
-        (hzero := hzeroNat) (hpos := hposNat) (rep := RatRep.ofProfile P) hbc)
+    exact gNatExt_eq_of_rep (f := f) (cand := P.candidates) (v := vNat)
+      (hzero := hzeroNat) (hpos := hposNat) (rep := RatRep.ofProfile P) hbc
   have hWgHat : W ∈ gHat f P.candidates (profileVectorRat P) (RatRep.ofProfile P) := by
     simpa [gHat_profileVectorRat] using hW
   have hWNat : W ∈ gNatExt f P.candidates vNat hzeroNat hposNat := by
@@ -425,9 +427,8 @@ lemma winnerRegionHatC_profile_iff (f : Rule.{u} C) (k : ℕ)
     have hEqNat :
         gNatExt f P.candidates vNat hzeroNat hposNat =
           gHat f P.candidates (profileVectorRat P) (RatRep.ofProfile P) := by
-      simpa [vNat, profileVectorRat] using
-        (gNatExt_eq_of_rep (f := f) (cand := P.candidates) (v := vNat)
-          (hzero := hzeroNat) (hpos := hposNat) (rep := RatRep.ofProfile P) hbc)
+      exact gNatExt_eq_of_rep (f := f) (cand := P.candidates) (v := vNat)
+        (hzero := hzeroNat) (hpos := hposNat) (rep := RatRep.ofProfile P) hbc
     have hWgHat : W ∈ gHat f P.candidates (profileVectorRat P) (RatRep.ofProfile P) := by
       simpa [hEqNat] using hWNat
     simpa [gHat_profileVectorRat] using hWgHat

@@ -302,8 +302,8 @@ structure ProfileRep (C : Type*) [DecidableEq C] where
 attribute [instance] ProfileRep.instFintype ProfileRep.instDecidableEq
 
 /-- Rational ballot-vector representation by a profile witness. -/
-structure RatRep (cand : Finset C) (q : Vector C) where
-  rep : ProfileRep C
+structure RatRep.{uC, uV} {C : Type uC} [DecidableEq C] (cand : Finset C) (q : Vector C) where
+  rep : ProfileRep.{uV} C
   candidates_eq : rep.profile.candidates = cand
   vector_eq : profileVectorRat rep.profile = q
 
@@ -339,7 +339,7 @@ def RatRep.sum {cand : Finset C} {q1 q2 : Vector C}
           calc
             rep1.rep.profile.candidates = cand := rep1.candidates_eq
             _ = rep2.rep.profile.candidates := rep2.candidates_eq.symm)).candidates = cand
-    simpa using rep1.candidates_eq
+    simpa [Profile.sumProfiles] using rep1.candidates_eq
   vector_eq := by
     have hvec :=
       profileVectorRat_sumProfiles
@@ -349,7 +349,8 @@ def RatRep.sum {cand : Finset C} {q1 q2 : Vector C}
           calc
             rep1.rep.profile.candidates = cand := rep1.candidates_eq
             _ = rep2.rep.profile.candidates := rep2.candidates_eq.symm)
-    simpa [Pi.add_apply, rep1.vector_eq, rep2.vector_eq] using hvec
+    funext A
+    simpa [Pi.add_apply, rep1.vector_eq, rep2.vector_eq] using congrFun hvec A
 
 /-- Transport a representation under candidate permutation. -/
 def RatRep.permute (τ : Equiv.Perm C) {cand : Finset C} {q : Vector C}
@@ -400,16 +401,15 @@ lemma gHat_consistent (f : Rule C) (hcons : Rule.Consistent f)
     (hinter : (gHat f cand q1 rep1 ∩ gHat f cand q2 rep2).Nonempty) :
     gHat f cand (q1 + q2) (RatRep.sum rep1 rep2) =
       gHat f cand q1 rep1 ∩ gHat f cand q2 rep2 := by
-  simpa [gHat, gRat] using
-    hcons rep1.rep.profile rep2.rep.profile
-      (by simpa [rep1.candidates_eq, rep2.candidates_eq]) hinter
+  exact hcons rep1.rep.profile rep2.rep.profile
+    (by simpa [rep1.candidates_eq, rep2.candidates_eq]) hinter
 
 lemma gHat_neutral (f : Rule C) (hneu : Rule.Neutral f)
     (cand : Finset C) (q : Vector C) (rep : RatRep cand q)
     (τ : Equiv.Perm C) :
     gHat f (cand.image τ) (permuteVector τ q) (RatRep.permute τ rep) =
       permuteCommittees τ (gHat f cand q rep) := by
-  simpa [gHat, gRat, RatRep.permute] using hneu rep.rep.profile τ
+  exact hneu rep.rep.profile τ
 
 lemma gHat_profileVectorRat (f : Rule C) {V : Type u} [Fintype V] [DecidableEq V]
     (P : Profile V C) :

@@ -46,7 +46,7 @@ lemma exists_rat_nonneg_solution_of_real {I J : Type*} [Fintype I] [Fintype J]
     have hmap :
         (A.map (Rat.castHom ℝ))ᵀ *ᵥ yR = fun i => ((Aᵀ *ᵥ y) i : ℝ) := by
       funext i
-      simpa [yR, Matrix.transpose_map] using
+      simpa [yR, Matrix.transpose_map, Function.comp_def] using
         (RingHom.map_mulVec (Rat.castHom ℝ) (Aᵀ) y i).symm
     have hy' : 0 ≤ (A.map (Rat.castHom ℝ))ᵀ *ᵥ yR := by
       intro i
@@ -60,7 +60,7 @@ lemma exists_rat_nonneg_solution_of_real {I J : Type*} [Fintype I] [Fintype J]
       have hdot' : ((b ⬝ᵥ y : ℚ) : ℝ) < 0 := by
         simpa using (Rat.cast_lt (K := ℝ)).2 hdot
       have hdot_eq : (fun i => (b i : ℝ)) ⬝ᵥ yR = ((b ⬝ᵥ y : ℚ) : ℝ) := by
-        simpa [yR, Function.comp] using
+        simpa [yR, Function.comp_def] using
           (RingHom.map_dotProduct (Rat.castHom ℝ) b y).symm
       simpa [hdot_eq] using hdot'
     exact hqR ⟨yR, hy', hdot'⟩
@@ -98,18 +98,18 @@ lemma cone_real_eq_cone_rat {I J : Type*} [Fintype I] [Fintype J] (A : Matrix I 
       calc
         ((A.map (Rat.castHom ℝ)) *ᵥ xR) i =
             (Rat.castHom ℝ) ((A *ᵥ x) i) := by
-              simpa [xR] using hmap.symm
+              simpa [xR, Function.comp_def] using hmap.symm
         _ = (b i : ℝ) := by
               simpa [hAx_i]
 
 lemma mem_span_toReal_of_mem_span {I : Type*} [Fintype I] {s : Set (I → ℚ)} {b : I → ℚ} :
-    toRealVec b ∈ PointedCone.span ℝ (toRealVec '' s) →
-      b ∈ PointedCone.span ℚ s := by
+    toRealVec b ∈ PointedCone.hull ℝ (toRealVec '' s) →
+      b ∈ PointedCone.hull ℚ s := by
   classical
   intro hb
   have hb' :
       toRealVec b ∈ Submodule.span {r : ℝ // 0 ≤ r} (toRealVec '' s) := by
-    simpa [PointedCone.span] using hb
+    simpa [PointedCone.hull] using hb
   rcases (Submodule.mem_span_image_iff_exists_fun (R := {r : ℝ // 0 ≤ r})
       (v := fun q : I → ℚ => toRealVec q) (x := toRealVec b) (s := s)).1 hb' with
     ⟨t, ht, c, hsum⟩
@@ -123,7 +123,7 @@ lemma mem_span_toReal_of_mem_span {I : Type*} [Fintype I] {s : Set (I → ℚ)} 
     have hsum_i := congrArg (fun v => v i) hsum
     have hsum_i' :
         (∑ j : t, (c j).1 * ((j.1 : I → ℚ) i : ℝ)) = (b i : ℝ) := by
-      simpa [toRealVec, Fintype.sum_apply, Pi.smul_apply, smul_eq_mul] using hsum_i
+      simpa [toRealVec, Fintype.sum_apply, Pi.smul_apply, ← Nonneg.coe_smul, smul_eq_mul] using hsum_i
     have hsum_i'' :
         (∑ j : t, ((j.1 : I → ℚ) i : ℝ) * (c j).1) = (b i : ℝ) := by
       simpa [mul_comm] using hsum_i'
@@ -147,6 +147,6 @@ lemma mem_span_toReal_of_mem_span {I : Type*} [Fintype I] {s : Set (I → ℚ)} 
   have hspan_t : b ∈ Submodule.span {r : ℚ // 0 ≤ r} (t : Set (I → ℚ)) := by
     simpa [hrange] using hspan_range
   have hspan_s : b ∈ Submodule.span {r : ℚ // 0 ≤ r} s := (Submodule.span_mono ht) hspan_t
-  simpa [PointedCone.span] using hspan_s
+  simpa [PointedCone.hull] using hspan_s
 
 end DongLederer

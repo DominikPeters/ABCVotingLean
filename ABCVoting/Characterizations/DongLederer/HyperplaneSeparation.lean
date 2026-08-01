@@ -148,8 +148,8 @@ noncomputable def ballotSubmodule_homeomorph (cand : Finset C) :
   continuous_toFun := by
     refine continuous_pi ?_
     intro A
-    simpa [ballotSubmodule_restrict] using
-      (continuous_apply A.1).comp continuous_subtype_val
+    simpa [ballotSubmodule_equiv, ballotSubmodule_restrict] using
+      (continuous_apply A.1).comp' continuous_subtype_val
   continuous_invFun := by
     have hcont :
         Continuous fun f : BallotIndex cand → ℝ =>
@@ -219,10 +219,10 @@ noncomputable def permuteVectorR_sub_homeomorph (cand : Finset C) (τ : Equiv.Pe
       continuous_invFun := ?_ }
   · have h :=
       IsBallotVector.permuteR (cand := cand) (τ := τ) (v := (v : VectorR C)) v.property
-    simpa [hCand] using h
+    simpa [ballotSubmodule, hCand] using h
   · have h :=
       IsBallotVector.permuteR (cand := cand) (τ := τ.symm) (v := (v : VectorR C)) v.property
-    simpa [hCand'] using h
+    simpa [ballotSubmodule, hCand'] using h
   · intro v
     ext A
     have hsymm := permuteVectorR_symm (τ := τ) (v := (v : VectorR C))
@@ -236,21 +236,21 @@ noncomputable def permuteVectorR_sub_homeomorph (cand : Finset C) (τ : Equiv.Pe
       refine continuous_pi ?_
       intro A
       simpa [permuteVectorR] using
-        (continuous_apply (A.image τ.symm)).comp continuous_subtype_val
+        (continuous_apply (A.image τ.symm)).comp' continuous_subtype_val
     exact hcont.subtype_mk (fun v => by
       have h :=
         IsBallotVector.permuteR (cand := cand) (τ := τ) (v := (v : VectorR C)) v.property
-      simpa [hCand] using h)
+      simpa [ballotSubmodule, hCand] using h)
   · have hcont :
       Continuous fun v : ballotSubmodule cand => permuteVectorR τ.symm (v : VectorR C) := by
       refine continuous_pi ?_
       intro A
       simpa [permuteVectorR] using
-        (continuous_apply (A.image τ)).comp continuous_subtype_val
+        (continuous_apply (A.image τ)).comp' continuous_subtype_val
     exact hcont.subtype_mk (fun v => by
       have h :=
         IsBallotVector.permuteR (cand := cand) (τ := τ.symm) (v := (v : VectorR C)) v.property
-      simpa [hCand'] using h)
+      simpa [ballotSubmodule, hCand'] using h)
 
 def ratCoord (cand : Finset C) (A : Finset C) : Set ℝ :=
   if A ∈ ballotSpaceC cand then Set.range (fun q : ℚ => (q : ℝ)) else {0}
@@ -432,7 +432,7 @@ lemma interior_winnerRegionRealHatC_sub_subset_convexHull (f : Rule.{u} C) (cand
   have hv' : v ∈ interior (closure S) := by
     have hclosure :=
       winnerRegionRealHatC_sub_eq_closure (f := f) (cand := cand) (W := W) (hne := hne)
-    simpa [hclosure] using hv
+    simpa [S, hclosure] using hv
   have hmono :
       interior (closure S) ⊆ interior (closure (convexHull ℝ S)) :=
     interior_mono (closure_mono (subset_convexHull ℝ S))
@@ -933,7 +933,9 @@ lemma winnerRegionRealHatC_sub_interior_nonempty (f : Rule.{u} C) (k : ℕ) (can
       have hv0''' :
           permuteVectorR τ (v0 : VectorR C) ∈ winnerRegionRealHatC f cand W hne := by
         simpa [hτW] using hv0''
-      simpa [winnerRegionRealHatC_sub] using hv0'''
+      have hcoe : ((hhomeo v0 : ballotSubmodule cand) : VectorR C) =
+          permuteVectorR τ (v0 : VectorR C) := rfl
+      simpa [hcoe, winnerRegionRealHatC_sub] using hv0'''
     · intro hv
       have hτcand' : cand.image τ.symm = cand := by
         have h := congrArg (Finset.image τ.symm) hτcand
@@ -954,11 +956,14 @@ lemma winnerRegionRealHatC_sub_interior_nonempty (f : Rule.{u} C) (k : ℕ) (can
       refine ⟨⟨permuteVectorR τ.symm (v : VectorR C), ?_⟩, ?_, ?_⟩
       · have h := IsBallotVector.permuteR (cand := cand) (τ := τ.symm)
           (v := (v : VectorR C)) v.property
-        simpa [hτcand'] using h
+        simpa [ballotSubmodule, hτcand'] using h
       · simpa [winnerRegionRealHatC_sub] using hv'''
       · ext A
         have hsymm := permuteVectorR_symm (τ := τ.symm) (v := (v : VectorR C))
-        simpa using congrArg (fun f => f A) hsymm
+        have hcoe : ∀ w : ballotSubmodule cand,
+            ((hhomeo w : ballotSubmodule cand) : VectorR C) =
+              permuteVectorR τ (w : VectorR C) := fun _ => rfl
+        simpa [hcoe] using congrArg (fun f => f A) hsymm
   rcases hne0 with ⟨x, hx⟩
   have hxmem : hhomeo x ∈ hhomeo '' interior (winnerRegionRealHatC_sub f cand W0 hne) :=
     ⟨x, hx, rfl⟩
@@ -1037,7 +1042,7 @@ lemma winnerRegionRealHatC_sub_smul_eq (f : Rule.{u} C) (k : ℕ) (cand : Finset
       have : (q : ℝ) • s ∈ (q : ℝ) • S := ⟨s, hs, rfl⟩
       exact subset_closure (hsubset this)
     have hcont : Continuous g := by
-      simpa using (continuous_id.smul continuous_const)
+      simpa [g] using (continuous_id.fun_smul continuous_const)
     have hmem : g r ∈ closure (closure S) :=
       map_mem_closure (f := g) (s := Qpos) (t := closure S) hcont hQposmem hmap
     simpa [closure_closure] using hmem
@@ -1049,16 +1054,16 @@ lemma winnerRegionRealHatC_sub_smul_eq (f : Rule.{u} C) (k : ℕ) (cand : Finset
       have : (r : ℝ) • s ∈ (r : ℝ) • S := ⟨s, hs, rfl⟩
       exact hsmul_S (r := r) hr this
     have hcont : Continuous fun x : ballotSubmodule cand => (r : ℝ) • x := by
-      simpa using (continuous_const.smul continuous_id)
+      simpa using (continuous_const.fun_smul continuous_id)
     have hmem : (r : ℝ) • v ∈ closure (closure S) :=
       map_mem_closure (f := fun x => (r : ℝ) • x) (s := S) (t := closure S) hcont hv hmap
     simpa [closure_closure] using hmem
   apply Set.Subset.antisymm
   · intro x hx
     have hx' : x ∈ (r : ℝ) • closure S := by
-      simpa [hclosure] using hx
+      simpa [S, hclosure] using hx
     have hx'' : x ∈ closure S := hsmul_closure (r := r) hr hx'
-    simpa [hclosure] using hx''
+    simpa [S, hclosure] using hx''
   · intro x hx
     have hrne : (r : ℝ) ≠ 0 := ne_of_gt hr
     have hpos : 0 < (1 / r : ℝ) := by
@@ -1066,7 +1071,7 @@ lemma winnerRegionRealHatC_sub_smul_eq (f : Rule.{u} C) (k : ℕ) (cand : Finset
     have hsmul_inv : (1 / r : ℝ) • closure S ⊆ closure S :=
       hsmul_closure (r := 1 / r) hpos
     have hx' : (1 / r : ℝ) • x ∈ closure S :=
-      hsmul_inv ⟨x, (by simpa [hclosure] using hx), rfl⟩
+      hsmul_inv ⟨x, (by simpa [S, hclosure] using hx), rfl⟩
     have hx'' : x ∈ (r : ℝ) • closure S := by
       refine ⟨(1 / r : ℝ) • x, hx', ?_⟩
       calc
@@ -1075,7 +1080,7 @@ lemma winnerRegionRealHatC_sub_smul_eq (f : Rule.{u} C) (k : ℕ) (cand : Finset
         _ = (1 : ℝ) • x := by
           field_simp [hrne]
         _ = x := by simp
-    simpa [hclosure] using hx''
+    simpa [S, hclosure] using hx''
 
 lemma winnerRegionRealHatC_sub_interior_smul (f : Rule.{u} C) (k : ℕ) (cand : Finset C)
     (W : Finset C) (hne : (ballotSpaceC cand).Nonempty) (hcons : Rule.Consistent f)
@@ -1200,7 +1205,7 @@ lemma winnerRegionRealHatC_sub_disjoint_interior (f : Rule.{u} C) (k : ℕ) (can
         (fun t : ℝ => v0 + t • u) ⁻¹'
           interior (winnerRegionRealHatC_sub f P.candidates W2 hneP) ∈ nhds (0 : ℝ) := by
       have hcont : Continuous fun t : ℝ => v0 + t • u := by
-        simpa using (continuous_const.add (continuous_id.smul continuous_const))
+        simpa using (continuous_const.fun_add (continuous_id.fun_smul continuous_const))
       have hVopen :
           IsOpen
             ((fun t : ℝ => v0 + t • u) ⁻¹'
@@ -1596,7 +1601,7 @@ lemma mem_interior_halfspace_pos (cand : Finset C)
       (fun t : ℝ => x + t • wneg) ⁻¹' interior {v : ballotSubmodule cand | 0 ≤ φ v} ∈
         nhds (0 : ℝ) := by
     have hcont : Continuous fun t : ℝ => x + t • wneg := by
-      simpa using (continuous_const.add (continuous_id.smul continuous_const))
+      simpa using (continuous_const.fun_add (continuous_id.fun_smul continuous_const))
     have hVopen :
         IsOpen
           ((fun t : ℝ => x + t • wneg) ⁻¹' interior {v : ballotSubmodule cand | 0 ≤ φ v}) :=
@@ -1639,7 +1644,7 @@ noncomputable def permuteVectorR_sub_linear (cand : Finset C) (τ : Equiv.Perm C
     ⟨permuteVectorR τ (v : VectorR C), by
       have h := IsBallotVector.permuteR (cand := cand) (τ := τ)
         (v := (v : VectorR C)) v.property
-      simpa [hCand] using h⟩
+      simpa [ballotSubmodule, hCand] using h⟩
   map_add' := by
     intro v w
     ext A
@@ -1695,7 +1700,7 @@ lemma jointEasySymmetry (f : Rule.{u} C) (k : ℕ) (cand : Finset C)
     have hv''' :
         permuteVectorR_sub_linear (cand := cand) (τ := τ.symm) hCand' v ∈
           winnerRegionRealHatC_sub f cand W1 hne := by
-      simpa [winnerRegionRealHatC_sub] using hv''
+      simpa [permuteVectorR_sub_linear, winnerRegionRealHatC_sub] using hv''
     simpa [permuteStrongDual] using hu1 _ hv'''
   · intro v hv
     have hv' : (v : VectorR C) ∈ winnerRegionRealHatC f cand W2' hne := by
@@ -1710,7 +1715,7 @@ lemma jointEasySymmetry (f : Rule.{u} C) (k : ℕ) (cand : Finset C)
     have hv''' :
         permuteVectorR_sub_linear (cand := cand) (τ := τ.symm) hCand' v ∈
           winnerRegionRealHatC_sub f cand W2 hne := by
-      simpa [winnerRegionRealHatC_sub] using hv''
+      simpa [permuteVectorR_sub_linear, winnerRegionRealHatC_sub] using hv''
     simpa [permuteStrongDual] using hu2 _ hv'''
 
 lemma jointPolyhedron (f : Rule.{u} C) (k : ℕ) (cand : Finset C)

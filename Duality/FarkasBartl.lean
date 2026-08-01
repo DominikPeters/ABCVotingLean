@@ -182,7 +182,7 @@ lemma industepFarkasBartl {m : ℕ} [LinearOrderedDivisionRing R]
         simpa [hi] using (Finset.sum_nonpos (fun i : Fin m => ↓(smul_nonpos_of_nonpos_of_nonneg (hay i) (hx' i)))).trans hby
     · intro w
       have haAa : ∑ i : Fin m, (▀A w i - A w M * ▀A y i) • x' i = b w - A w M • b y
-      · simpa using hxb' w
+      · simpa [auxLinMaps, auxLinMap] using hxb' w
       rw [←add_eq_of_eq_sub haAa]
       simp_rw [smul_dite]
       rw [Finset.sum_dite]

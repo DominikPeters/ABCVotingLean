@@ -1,7 +1,7 @@
 name = "ABCVoting"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["ABCVoting"]
+defaultTargets = ["ABCVoting", "DongLederer"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`

@@ -186,8 +186,9 @@ lemma RatRep.exists_of_natVector_support (cand : Finset C) :
           (hA := hAin) (n := v A)
       let repA : RatRep.{_, 0} cand (fun B => if B = A then (v A : ℚ) else 0) :=
         { rep := (RatRep.ofProfile P).rep
-          candidates_eq := by simpa [P] using (RatRep.ofProfile P).candidates_eq
-          vector_eq := by simpa [P] using hPvec }
+          candidates_eq := by
+            simpa [P, RatRep.ofProfile, ballotProfile] using (RatRep.ofProfile P).candidates_eq
+          vector_eq := hPvec }
       let repSum : RatRep.{_, 0} cand
           ((fun B => if B = A then (v A : ℚ) else 0) + fun B => (v' B : ℚ)) :=
         RatRep.sum repA rep'
@@ -209,8 +210,9 @@ lemma RatRep.exists_of_natVector_support (cand : Finset C) :
           (hA := hAin) (n := v A)
       let repA : RatRep.{_, 0} cand (fun B => if B = A then (v A : ℚ) else 0) :=
         { rep := (RatRep.ofProfile P).rep
-          candidates_eq := by simpa [P] using (RatRep.ofProfile P).candidates_eq
-          vector_eq := by simpa [P] using hPvec }
+          candidates_eq := by
+            simpa [P, RatRep.ofProfile, ballotProfile] using (RatRep.ofProfile P).candidates_eq
+          vector_eq := hPvec }
       have hEq :
           (fun B => if B = A then (v A : ℚ) else 0) = (fun B => (v B : ℚ)) := by
         funext B
@@ -266,7 +268,7 @@ def RatRep.ulift0 {cand : Finset C} {q : Vector C}
       profile := Profile.relabelVoters
         (Equiv.ulift.symm : rep.rep.V ≃ ULift.{u, 0} rep.rep.V)
         rep.rep.profile }
-  candidates_eq := by simpa using rep.candidates_eq
+  candidates_eq := by simpa [Profile.relabelVoters] using rep.candidates_eq
   vector_eq := by
     exact (profileVectorRat_relabelVoters
       (e := (Equiv.ulift.symm : rep.rep.V ≃ ULift.{u, 0} rep.rep.V))
@@ -583,7 +585,8 @@ lemma gNatExt_ballotVectorOne_all (f : Rule.{u} C) (cand : Finset C) (k : ℕ)
   let P1 : Profile repOne.rep.V C := repOne.rep.profile
   have hP1cand : P1.candidates = cand := repOne.candidates_eq
   have hP1vec : profileVectorRat P1 = ballotVectorOneQ cand := by
-    simpa [ballotVectorOneQ] using repOne.vector_eq
+    funext A
+    simpa [P1, ballotVectorOneQ] using congrFun repOne.vector_eq A
   ext W
   constructor
   · intro hW
@@ -628,7 +631,7 @@ lemma gNatExt_ballotVectorOne_all (f : Rule.{u} C) (cand : Finset C) (k : ℕ)
       simpa [hEqf] using hWperm
     have hW' : W ∈ f P1 := by
       simpa [hτW] using hWperm'
-    simpa [gNatExt, repOne, P1] using hW'
+    simpa [gNatExt, gHat, gRat, repOne, P1] using hW'
 
 lemma gNatExt_addBallotOnes (f : Rule.{u} C) (cand : Finset C) (k : ℕ)
     (hne : (ballotSpaceC cand).Nonempty) (hcons : Rule.Consistent f) (hneu : Rule.Neutral f)
@@ -779,8 +782,10 @@ lemma gNatExt_neutral (f : Rule.{u} C) (cand : Finset C)
         (fun A => ((permuteVectorNat τ v A : ℕ) : ℚ)) := by
     funext A
     simp [permuteVector, permuteVectorNat]
-  let repPerm : RatRep.{_, u} (cand.image τ) (fun A => ((permuteVectorNat τ v A : ℕ) : ℚ)) := by
-    simpa [hpermVec] using (RatRep.permute τ rep)
+  let repPerm : RatRep.{_, u} (cand.image τ) (fun A => ((permuteVectorNat τ v A : ℕ) : ℚ)) :=
+    { rep := (RatRep.permute τ rep).rep
+      candidates_eq := (RatRep.permute τ rep).candidates_eq
+      vector_eq := (RatRep.permute τ rep).vector_eq.trans hpermVec }
   have hleft :
       gNatExt f (cand.image τ) (permuteVectorNat τ v)
           (permuteVectorNat_zero cand τ v hzero)
@@ -792,7 +797,7 @@ lemma gNatExt_neutral (f : Rule.{u} C) (cand : Finset C)
   have hneuEq :
       gHat f (cand.image τ) (fun A => ((permuteVectorNat τ v A : ℕ) : ℚ)) repPerm =
         permuteCommittees τ (gHat f cand (fun A => (v A : ℚ)) rep) := by
-    simpa [repPerm, hpermVec] using
+    simpa [gHat, gRat, repPerm] using
       (gHat_neutral (f := f) (hneu := hneu) (cand := cand)
         (q := fun A => (v A : ℚ)) (rep := rep) (τ := τ))
   calc

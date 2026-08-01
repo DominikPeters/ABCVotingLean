@@ -87,7 +87,7 @@ lemma convex_closure_of_convex_rat {s : Set E} (hs : Convex ℚ s) :
       have h1 : Continuous fun r : ℝ => r • s1 := (continuous_id.smul continuous_const)
       have h2 : Continuous fun r : ℝ => (1 - r) • s2 := by
         exact (continuous_const.sub continuous_id).smul continuous_const
-      simpa [g] using h1.add h2
+      simpa [g] using h1.fun_add h2
     have hmem : g a ∈ closure (closure s) :=
       map_mem_closure (f := g) (s := Q) (t := closure s) hcont hQmem hmap
     have hb1 : b = 1 - a := by linarith
@@ -98,7 +98,7 @@ lemma convex_closure_of_convex_rat {s : Set E} (hs : Convex ℚ s) :
       (continuous_const.smul continuous_fst)
     have h2 : Continuous fun p : E × E => b • p.2 :=
       (continuous_const.smul continuous_snd)
-    simpa using h1.add h2
+    simpa using h1.fun_add h2
   have hmem :
       a • x + b • y ∈ closure (closure s) := by
     have hmap :
