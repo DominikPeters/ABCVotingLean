@@ -370,11 +370,26 @@ theorem exists_gcr_outcome (inst : ABCInstance V C k) :
   rfl
 
 /--
-There exists a committee satisfying FJR for any instance.
+FJR is preserved under supersets: enlarging a committee cannot break FJR.
+-/
+lemma is_fjr_mono (inst : ABCInstance V C k) {W W' : Finset C}
+    (hWW' : W ⊆ W') (h : inst.is_fjr W) : inst.is_fjr W' := by
+  intro S T l β hS hT hl hβ hcond
+  obtain ⟨i, hi, hu⟩ := h S T l β hS hT hl hβ hcond
+  exact ⟨i, hi, le_trans hu (utility_mono_subset inst W W' i hWW')⟩
+
+/--
+For every instance there is a committee of size exactly k satisfying FJR:
+the GCR outcome has at most k members (`gcr_outcome_card_le`), and FJR is
+preserved when padding it up to size k with arbitrary candidates.
 -/
 theorem exists_fjr_committee (inst : ABCInstance V C k) :
-    ∃ W, inst.is_fjr W := by
-  rcases exists_gcr_outcome inst with ⟨W, hW⟩
-  exact ⟨W, gcr_outcome_satisfies_fjr inst W hW⟩
+    ∃ W ⊆ inst.candidates, W.card = k ∧ inst.is_fjr W := by
+  rcases exists_gcr_outcome inst with ⟨W₀, hW₀⟩
+  obtain ⟨W, hW₀W, hWcard⟩ :=
+    Finset.exists_superset_card_eq (gcr_outcome_card_le hW₀)
+      (by simpa using inst.k_le_m)
+  exact ⟨W, Finset.subset_univ W, hWcard,
+    is_fjr_mono inst hW₀W (gcr_outcome_satisfies_fjr inst W₀ hW₀)⟩
 
 end ABCInstance

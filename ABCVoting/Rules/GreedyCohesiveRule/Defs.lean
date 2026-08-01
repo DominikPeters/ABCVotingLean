@@ -320,6 +320,172 @@ lemma GCRWitness.committee_at_subset_final {inst : ABCInstance V C k}
       simpa [hfinal] using h_before_after
     exact hmono.trans hlast_subset
 
+-- ============================================================================
+-- CARDINALITY BOUND: |committee| ≤ k
+-- ============================================================================
+
+/--
+One linking step for the active sets: the active voters at step t+1 are
+a subset of the active voters at step t.
+-/
+lemma GCRWitness.active_at_succ_subset {inst : ABCInstance V C k}
+    (w : GCRWitness V C inst) (v : ℕ) (h : v + 1 < w.num_steps) :
+    w.active_at ⟨v + 1, h⟩ ⊆ w.active_at ⟨v, Nat.lt_of_succ_lt h⟩ := by
+  have hlink := w.active_linked ⟨v, Nat.lt_of_succ_lt h⟩ h
+  unfold GCRWitness.active_at
+  rw [hlink]
+  unfold GCRStep.active_after
+  exact sdiff_subset
+
+/--
+The active voter set shrinks along the execution.
+-/
+lemma GCRWitness.active_antitone {inst : ABCInstance V C k}
+    (w : GCRWitness V C inst) (s t : Fin w.num_steps) (hst : s ≤ t) :
+    w.active_at t ⊆ w.active_at s := by
+  cases t with
+  | mk t_val t_lt =>
+    revert s
+    induction t_val with
+    | zero =>
+      intro s hst
+      have hsval : (s : ℕ) = 0 := Nat.le_zero.mp ((Fin.le_def).1 hst)
+      have hs0 : s = ⟨0, t_lt⟩ := Fin.ext (by simpa using hsval)
+      simp [hs0]
+    | succ t_val ih =>
+      intro s hst
+      rcases lt_or_eq_of_le hst with hs_lt | hs_eq
+      · have hs_val_le : (s : ℕ) ≤ t_val := Nat.lt_succ_iff.1 ((Fin.lt_def).1 hs_lt)
+        have hstep : w.active_at ⟨t_val + 1, t_lt⟩ ⊆
+            w.active_at ⟨t_val, Nat.lt_of_succ_lt t_lt⟩ :=
+          w.active_at_succ_subset t_val t_lt
+        exact hstep.trans (ih (Nat.lt_of_succ_lt t_lt) s ((Fin.le_def).2 hs_val_le))
+      · simp [hs_eq]
+
+/--
+The deactivated groups from distinct steps are pairwise disjoint:
+a group deactivated at step s is no longer active at any later step.
+-/
+lemma GCRWitness.S_disjoint_of_lt {inst : ABCInstance V C k}
+    (w : GCRWitness V C inst) (s t : Fin w.num_steps) (hst : s.val < t.val) :
+    Disjoint (w.steps s).S (w.steps t).S := by
+  have hsucc : s.val + 1 < w.num_steps := Nat.lt_of_le_of_lt hst t.isLt
+  have h1 : w.active_at t ⊆ w.active_at ⟨s.val + 1, hsucc⟩ :=
+    w.active_antitone ⟨s.val + 1, hsucc⟩ t ((Fin.le_def).2 (Nat.succ_le_of_lt hst))
+  have hlink := w.active_linked s hsucc
+  rw [Finset.disjoint_right]
+  intro a ha
+  have hmem : a ∈ w.active_at ⟨s.val + 1, hsucc⟩ := h1 ((w.steps t).S_active ha)
+  rw [GCRWitness.active_at, hlink] at hmem
+  unfold GCRStep.active_after at hmem
+  exact (Finset.mem_sdiff.mp hmem).2
+
+/--
+Since the deactivated groups are pairwise disjoint, their total size
+is at most the number of voters.
+-/
+lemma GCRWitness.sum_S_card_le {inst : ABCInstance V C k}
+    (w : GCRWitness V C inst) :
+    ∑ t : Fin w.num_steps, (w.steps t).S.card ≤ Fintype.card V := by
+  have hdisj : ∀ s ∈ (Finset.univ : Finset (Fin w.num_steps)), ∀ t ∈ Finset.univ,
+      s ≠ t → Disjoint (w.steps s).S (w.steps t).S := by
+    intro s _ t _ hst
+    rcases lt_trichotomy s.val t.val with h | h | h
+    · exact w.S_disjoint_of_lt s t h
+    · exact absurd (Fin.ext h) hst
+    · exact (w.S_disjoint_of_lt t s h).symm
+  calc ∑ t : Fin w.num_steps, (w.steps t).S.card
+      = (Finset.univ.biUnion fun t => (w.steps t).S).card :=
+        (Finset.card_biUnion hdisj).symm
+    _ ≤ (Finset.univ : Finset V).card := Finset.card_le_card (Finset.subset_univ _)
+    _ = Fintype.card V := Finset.card_univ
+
+/--
+The total size of the added candidate sets is at most k:
+each step satisfies |T_t| · n ≤ |S_t| · k, and the S_t are disjoint.
+-/
+lemma GCRWitness.sum_T_card_le {inst : ABCInstance V C k} [Nonempty V]
+    (w : GCRWitness V C inst) :
+    ∑ t : Fin w.num_steps, (w.steps t).T.card ≤ k := by
+  have hn : 0 < Fintype.card V := Fintype.card_pos
+  have hstep : ∀ t : Fin w.num_steps,
+      (w.steps t).T.card * Fintype.card V ≤ (w.steps t).S.card * k := by
+    intro t
+    have := (w.steps t).S_large
+    simpa [ABCInstance.is_l_large] using this
+  have h1 : (∑ t : Fin w.num_steps, (w.steps t).T.card) * Fintype.card V ≤
+      k * Fintype.card V := by
+    calc (∑ t : Fin w.num_steps, (w.steps t).T.card) * Fintype.card V
+        = ∑ t : Fin w.num_steps, (w.steps t).T.card * Fintype.card V :=
+          Finset.sum_mul ..
+      _ ≤ ∑ t : Fin w.num_steps, (w.steps t).S.card * k :=
+          Finset.sum_le_sum (fun t _ => hstep t)
+      _ = (∑ t : Fin w.num_steps, (w.steps t).S.card) * k := (Finset.sum_mul ..).symm
+      _ ≤ Fintype.card V * k := Nat.mul_le_mul_right _ w.sum_S_card_le
+      _ = k * Fintype.card V := Nat.mul_comm _ _
+  exact Nat.le_of_mul_le_mul_right h1 hn
+
+/--
+The committee at any step is contained in the union of all added sets T_t.
+-/
+lemma GCRWitness.committee_at_subset_biUnion {inst : ABCInstance V C k}
+    (w : GCRWitness V C inst) (t : Fin w.num_steps) :
+    w.committee_at t ⊆ Finset.univ.biUnion (fun s => (w.steps s).T) := by
+  cases t with
+  | mk t_val t_lt =>
+    induction t_val with
+    | zero =>
+      rw [GCRWitness.committee_at, w.initial_committee t_lt]
+      exact Finset.empty_subset _
+    | succ v ih =>
+      have hv : v < w.num_steps := Nat.lt_of_succ_lt t_lt
+      have hlink := w.committee_linked ⟨v, hv⟩ t_lt
+      rw [GCRWitness.committee_at, hlink]
+      unfold GCRStep.committee_after
+      apply Finset.union_subset
+      · exact ih hv
+      · exact Finset.subset_biUnion_of_mem (fun s => (w.steps s).T)
+          (Finset.mem_univ (⟨v, hv⟩ : Fin w.num_steps))
+
+/--
+The final committee is contained in the union of the added sets T_t.
+-/
+lemma GCRWitness.final_committee_subset_biUnion {inst : ABCInstance V C k}
+    (w : GCRWitness V C inst) :
+    w.final_committee ⊆ Finset.univ.biUnion (fun t => (w.steps t).T) := by
+  have hfc := w.final_committee_correct
+  by_cases h : w.num_steps > 0
+  · rw [dif_pos h] at hfc
+    rw [hfc]
+    unfold GCRStep.committee_after
+    apply Finset.union_subset
+    · exact w.committee_at_subset_biUnion ⟨w.num_steps - 1, Nat.sub_lt h Nat.one_pos⟩
+    · exact Finset.subset_biUnion_of_mem (fun t => (w.steps t).T)
+        (Finset.mem_univ (⟨w.num_steps - 1, Nat.sub_lt h Nat.one_pos⟩ : Fin w.num_steps))
+  · rw [dif_neg h] at hfc
+    rw [hfc]
+    exact Finset.empty_subset _
+
+/--
+The committee produced by a GCR execution has at most k members.
+-/
+theorem GCRWitness.committee_card_le {inst : ABCInstance V C k} [Nonempty V]
+    (w : GCRWitness V C inst) : w.committee.card ≤ k :=
+  calc w.committee.card
+      ≤ (Finset.univ.biUnion (fun t => (w.steps t).T)).card :=
+        Finset.card_le_card w.final_committee_subset_biUnion
+    _ ≤ ∑ t : Fin w.num_steps, (w.steps t).T.card := Finset.card_biUnion_le
+    _ ≤ k := w.sum_T_card_le
+
+/--
+Any GCR outcome has at most k members.
+-/
+lemma gcr_outcome_card_le [Nonempty V] {inst : ABCInstance V C k} {W : Finset C}
+    (h : inst.is_gcr_outcome W) : W.card ≤ k := by
+  obtain ⟨w, hw⟩ := h
+  rw [← hw]
+  exact w.committee_card_le
+
 /--
 T from step t is in the final committee.
 -/
