@@ -45,6 +45,7 @@ import ABCVoting.Rules.PAV.Counterexamples
 import ABCVoting.Rules.MES.Defs
 import ABCVoting.Rules.MES.Algorithm
 import ABCVoting.Rules.MES.EJR
+import ABCVoting.Rules.MES.Existence
 
 -- ============================================================================
 -- VOTING RULES: SEQUENTIAL PHRAGMEN

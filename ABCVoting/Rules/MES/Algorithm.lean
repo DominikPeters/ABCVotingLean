@@ -232,24 +232,6 @@ The MES algorithm returning the selection order.
 def mes_algorithm_list (inst : ABCInstance V C k) : List C :=
   mes_loop_list inst (mes_initial_state inst k) []
 
--- ============================================================================
--- BASIC PROPERTIES (for connecting to witness definition)
--- ============================================================================
-
-/--
-The committee returned by mes_algorithm is a subset of candidates.
--/
-theorem mes_algorithm_subset (inst : ABCInstance V C k) :
-    mes_algorithm inst ⊆ inst.candidates := by
-  sorry  -- TODO: prove this
-
-/--
-The committee returned by mes_algorithm has size at most k.
--/
-theorem mes_algorithm_card_le (inst : ABCInstance V C k) :
-    (mes_algorithm inst).card ≤ k := by
-  sorry  -- TODO: prove this
-
 end ABCInstance
 
 -- ============================================================================
