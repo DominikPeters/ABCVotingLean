@@ -48,7 +48,7 @@ structure GCRWitnessFrom (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [
     then final_active = (steps ⟨num_steps - 1, Nat.sub_lt h Nat.one_pos⟩).active_after
     else final_active = active0
 
-  termination : ∀ (_ : WeaklyCohesiveWitness V C inst final_committee final_active), False
+  termination : ∀ (_ : WeaklyCohesiveWitness V C inst final_active), False
 
 namespace GCRWitnessFrom
 
@@ -191,8 +191,8 @@ end GCRWitnessFrom
 /--
 Any weakly cohesive witness has β bounded by the number of candidates.
 -/
-lemma witness_beta_le_candidates {inst : ABCInstance V C k} {W : Finset C} {active : Finset V}
-    (w : WeaklyCohesiveWitness V C inst W active) :
+lemma witness_beta_le_candidates {inst : ABCInstance V C k} {active : Finset V}
+    (w : WeaklyCohesiveWitness V C inst active) :
     w.β ≤ inst.candidates.card := by
   classical
   obtain ⟨i, hi⟩ := w.S_nonempty
@@ -208,13 +208,13 @@ lemma witness_beta_le_candidates {inst : ABCInstance V C k} {W : Finset C} {acti
 /--
 If any witness exists, there is one with maximal β.
 -/
-lemma exists_max_witness {inst : ABCInstance V C k} (W : Finset C) (active : Finset V)
-    (hexists : ∃ (_ : WeaklyCohesiveWitness V C inst W active), True) :
-    ∃ w : WeaklyCohesiveWitness V C inst W active,
-      ∀ w' : WeaklyCohesiveWitness V C inst W active, w'.β ≤ w.β := by
+lemma exists_max_witness {inst : ABCInstance V C k} (active : Finset V)
+    (hexists : ∃ (_ : WeaklyCohesiveWitness V C inst active), True) :
+    ∃ w : WeaklyCohesiveWitness V C inst active,
+      ∀ w' : WeaklyCohesiveWitness V C inst active, w'.β ≤ w.β := by
   classical
   let P : ℕ → Prop := fun n =>
-    ∃ w : WeaklyCohesiveWitness V C inst W active, w.β ≥ n
+    ∃ w : WeaklyCohesiveWitness V C inst active, w.β ≥ n
   have hP1 : P 1 := by
     rcases hexists with ⟨w, _⟩
     exact ⟨w, w.β_pos⟩
@@ -265,7 +265,7 @@ lemma active_after_card_lt {active S : Finset V} (hS : S ⊆ active) (hS_nonempt
   omega
 
 private def zeroWitness {inst : ABCInstance V C k} (W : Finset C) (active : Finset V)
-    (term : ∀ (_ : WeaklyCohesiveWitness V C inst W active), False) :
+    (term : ∀ (_ : WeaklyCohesiveWitness V C inst active), False) :
     GCRWitnessFrom V C inst W active :=
   { num_steps := 0
     steps := fun i => (Fin.elim0 i)
@@ -294,7 +294,7 @@ theorem exists_gcr_witness_from {inst : ABCInstance V C k} :
     have hactive_empty : active = ∅ := by
       apply Finset.card_eq_zero.mp
       exact Nat.le_zero.mp hcard
-    have hterm : ∀ w : WeaklyCohesiveWitness V C inst W active, False := by
+    have hterm : ∀ w : WeaklyCohesiveWitness V C inst active, False := by
       intro w
       have hS_empty : w.S = ∅ := by
         apply Finset.eq_empty_iff_forall_notMem.mpr
@@ -304,8 +304,8 @@ theorem exists_gcr_witness_from {inst : ABCInstance V C k} :
       exact w.S_nonempty.ne_empty hS_empty
     exact ⟨zeroWitness W active hterm, trivial⟩
   · intro n ih W active hcard hW hactive
-    by_cases hexists : ∃ w : WeaklyCohesiveWitness V C inst W active, True
-    · rcases exists_max_witness W active hexists with ⟨wmax, hmax⟩
+    by_cases hexists : ∃ w : WeaklyCohesiveWitness V C inst active, True
+    · rcases exists_max_witness active hexists with ⟨wmax, hmax⟩
       let step : GCRStep V C inst := {
         committee_before := W
         active_before := active
@@ -334,7 +334,7 @@ theorem exists_gcr_witness_from {inst : ABCInstance V C k} :
         omega
       rcases ih _ _ hcard' hW' hactive' with ⟨w', _⟩
       refine ⟨GCRWitnessFrom.cons step w', trivial⟩
-    · have hterm : ∀ w : WeaklyCohesiveWitness V C inst W active, False := by
+    · have hterm : ∀ w : WeaklyCohesiveWitness V C inst active, False := by
         intro w
         exact (hexists ⟨w, trivial⟩)
       exact ⟨zeroWitness W active hterm, trivial⟩

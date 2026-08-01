@@ -121,7 +121,7 @@ theorem gcr_satisfies_fjr {inst : ABCInstance V C k} (w : GCRWitness V C inst) :
   by_cases h_all_active : S ⊆ w.final_active
   · -- All of S is still active
     -- Construct the witness
-    have witness : WeaklyCohesiveWitness V C inst w.final_committee w.final_active := {
+    have witness : WeaklyCohesiveWitness V C inst w.final_active := {
       S := S
       T := T
       β := β

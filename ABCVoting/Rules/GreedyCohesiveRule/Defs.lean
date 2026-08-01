@@ -11,30 +11,18 @@ variable {V C : Type*} [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C] {
 -- ============================================================================
 
 /--
-A group S is weakly (β, T)-cohesive if:
-1. S is |T|-large: |S| * k ≥ |T| * n
-2. Every voter in S approves at least β candidates from T
+A weakly cohesive witness relative to a set of active voters.
+This records a valid (β, S, T) triple that can be used in a GCR step:
+S is a set of active voters that is |T|-large (|S| * k ≥ |T| * n), and every
+voter in S approves at least β candidates from T.
 
 In the general PB model, this corresponds to |S|/n ≥ cost(T)/b and u_i(T) ≥ β.
-In our unit-cost ABC setting, cost(T) = |T| and b = k.
-
-Note: Unlike the FJR definition which takes l as a separate parameter,
-here we set l = |T|.card, which is the natural choice for weak cohesiveness.
--/
-def is_weakly_cohesive (inst : ABCInstance V C k) (S : Finset V) (T : Finset C) (β : ℕ) : Prop :=
-  S ⊆ inst.voters ∧
-  T ⊆ inst.candidates ∧
-  S.Nonempty ∧
-  β ≥ 1 ∧
-  inst.is_l_large S T.card ∧
-  ∀ i ∈ S, (inst.approves i ∩ T).card ≥ β
-
-/--
-A weakly cohesive witness relative to a current committee W and active voters.
-This records a valid (β, S, T) triple that can be used in a GCR step.
+In our unit-cost ABC setting, cost(T) = |T| and b = k. Unlike the FJR
+definition which takes l as a separate parameter, here we set l = |T|,
+which is the natural choice for weak cohesiveness.
 -/
 structure WeaklyCohesiveWitness (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C]
-    {k : ℕ} (inst : ABCInstance V C k) (W : Finset C) (active : Finset V) where
+    {k : ℕ} (inst : ABCInstance V C k) (active : Finset V) where
   S : Finset V
   T : Finset C
   β : ℕ
@@ -97,7 +85,7 @@ structure GCRStep (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [Decidab
 
   -- ===== Maximality of β =====
   -- β is maximal: no other valid triple has a larger β
-  β_maximal : ∀ (w : WeaklyCohesiveWitness V C inst committee_before active_before),
+  β_maximal : ∀ (w : WeaklyCohesiveWitness V C inst active_before),
     w.β ≤ β
 
 /--
@@ -167,7 +155,7 @@ structure GCRWitness (V C : Type*) [Fintype V] [Fintype C] [DecidableEq V] [Deci
     else final_active = inst.voters
 
   -- No more valid triples exist with the final state
-  termination : ∀ (_ : WeaklyCohesiveWitness V C inst final_committee final_active), False
+  termination : ∀ (_ : WeaklyCohesiveWitness V C inst final_active), False
 
 -- ============================================================================
 -- GCR COMMITTEE DEFINITION
