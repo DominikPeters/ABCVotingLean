@@ -511,6 +511,23 @@ lemma seq_phragmen_find_best_candidate_minimal (inst : ABCInstance V C k) (loads
     have hle := List.le_of_mem_argmin (f := fun cs => cs.2) hc'_mem' hmem_arg
     simpa using hle
 
+/--
+The s-value returned by the search is strictly positive, provided the current
+loads are non-negative.
+-/
+lemma seq_phragmen_find_best_candidate_pos (inst : ABCInstance V C k) (loads : V → ℚ)
+    (hloads : ∀ v, 0 ≤ loads v) (selected : Finset C) (c : C) (s : ℚ)
+    (hbest : seq_phragmen_find_best_candidate inst loads selected = some (c, s)) :
+    0 < s := by
+  have hsup :=
+    seq_phragmen_find_best_candidate_supporters_nonempty inst loads selected c s hbest
+  have hspos : 0 < inst.s_value loads c hsup := s_value_pos inst loads hloads c hsup
+  have hsrat : s = s_value_rat (compute_s_value inst loads c) :=
+    seq_phragmen_find_best_candidate_value inst loads selected c s hbest
+  have hsval : s_value_rat (compute_s_value inst loads c) = inst.s_value loads c hsup := by
+    simp [s_value, s_value_rat_eq inst loads c hsup]
+  simpa [hsrat, hsval] using hspos
+
 def seq_phragmen_round_of_state (inst : ABCInstance V C k)
     (state : SeqPhragmenState V C k inst) (c : C) (s : ℚ)
     (hbest : seq_phragmen_find_best_candidate inst state.loads state.selected = some (c, s))
@@ -611,23 +628,23 @@ def round_of_step (inst : ABCInstance V C k) (state : SeqPhragmenState V C k ins
   seq_phragmen_round_of_state inst state step.c step.s step.hbest step.hloads step.hle
 
 /--
-Construct a Sequential Phragmén witness from step data for each round.
+Construct a Sequential Phragmén witness from step data for the first `m` rounds.
 This lets us connect the algorithm to the witness-based definition once we
 prove suitable step data exists.
 -/
-def seq_phragmen_witness_of_steps (inst : ABCInstance V C k)
-    (hsteps : ∀ t : Fin k, StepData inst (seq_phragmen_state_at inst t.val))
+def seq_phragmen_witness_of_steps (inst : ABCInstance V C k) (m : ℕ)
+    (hsteps : ∀ t : Fin m, StepData inst (seq_phragmen_state_at inst t.val))
     (hdistinct :
-      ∀ s t : Fin k, s ≠ t →
+      ∀ s t : Fin m, s ≠ t →
         (round_of_step inst (seq_phragmen_state_at inst s.val) (hsteps s)).selected ≠
           (round_of_step inst (seq_phragmen_state_at inst t.val) (hsteps t)).selected) :
     SeqPhragmenWitness V C inst := by
   refine
-    { num_rounds := k
+    { num_rounds := m
       rounds := fun t => round_of_step inst (seq_phragmen_state_at inst t.val) (hsteps t)
-      final_loads := if hk : k > 0
-        then (round_of_step inst (seq_phragmen_state_at inst (k - 1))
-              (hsteps ⟨k - 1, Nat.sub_lt hk Nat.one_pos⟩)).end_loads
+      final_loads := if hk : m > 0
+        then (round_of_step inst (seq_phragmen_state_at inst (m - 1))
+              (hsteps ⟨m - 1, Nat.sub_lt hk Nat.one_pos⟩)).end_loads
         else fun _ => 0
       initial_loads := by
         intro hk
@@ -654,9 +671,19 @@ def seq_phragmen_witness_of_steps (inst : ABCInstance V C k)
         Nat.ne_of_gt hrounds
       simpa [seq_phragmen_state_at, round_of_step, seq_phragmen_round_of_state,
         seq_phragmen_step, hbest, hne]
-  · by_cases hk : k > 0
+  · by_cases hk : m > 0
     · simp [hk]
     · simp [hk]
+
+omit [LinearOrder C] in
+@[simp] lemma round_of_step_selected (inst : ABCInstance V C k)
+    (state : SeqPhragmenState V C k inst) (step : StepData inst state) :
+    (round_of_step inst state step).selected = step.c := rfl
+
+omit [LinearOrder C] in
+@[simp] lemma round_of_step_already_selected (inst : ABCInstance V C k)
+    (state : SeqPhragmenState V C k inst) (step : StepData inst state) :
+    (round_of_step inst state step).already_selected = state.selected := rfl
 
 end WitnessConstruction
 

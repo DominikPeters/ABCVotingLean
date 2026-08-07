@@ -17,6 +17,7 @@ Unlike MES which uses min(ρ, budget), Phragmén **equalizes** all supporter loa
 ## Main Definitions
 - `SeqPhragmenRound`: A single round of the algorithm
 - `SeqPhragmenWitness`: A complete execution trace
+- `SeqPhragmenWitness.IsComplete`: The run used all `k` rounds, or got stuck
 - `is_seq_phragmen_outcome`: Definition of seq-Phragmén outcomes
 
 ## References
@@ -204,14 +205,28 @@ Extracts the set of selected candidates from all rounds.
 def SeqPhragmenWitness.committee (w : SeqPhragmenWitness V C inst) : Finset C :=
   Finset.image (fun t => (w.rounds t).selected) Finset.univ
 
+variable (inst : ABCInstance V C k) in
 /--
-Definition: A committee W is a Sequential Phragmén outcome if
-there exists a valid witness w such that w.committee = W.
+A witness describes a *complete* run if it cannot be continued: it either used
+up all `k` rounds, or it stopped early because no candidate outside the
+committee has a supporter.
 
-This allows reasoning about seq-Phragmén outcomes without implementing the algorithm.
+Stopping early is the only alternative to running for `k` rounds: loads never
+decrease in Phragmén's method, so supporters never deplete, and any unselected
+candidate with at least one supporter admits a further round.
+-/
+def SeqPhragmenWitness.IsComplete (w : SeqPhragmenWitness V C inst) : Prop :=
+  w.num_rounds ≤ k ∧ (w.num_rounds < k → ∀ c ∉ w.committee, inst.supporters c = ∅)
+
+/--
+Definition: A committee W is a Sequential Phragmén outcome if there exists a
+witness `w` describing a complete run with `w.committee = W`.
+
+Requiring completeness matters: without it every prefix of a run — including the
+empty one — would count as an outcome.
 -/
 def is_seq_phragmen_outcome (inst : ABCInstance V C k) (W : Finset C) : Prop :=
-  ∃ w : SeqPhragmenWitness V C inst, w.committee = W
+  ∃ w : SeqPhragmenWitness V C inst, w.committee = W ∧ w.IsComplete
 
 -- ============================================================================
 -- BASIC LEMMAS
@@ -283,6 +298,26 @@ lemma SeqPhragmenWitness.committee_card {inst : ABCInstance V C k}
   · intro s t hst
     by_contra hne
     exact w.selected_distinct s t hne hst
+
+/--
+If at least `k` candidates have a supporter, then no complete run can stop
+early, so every seq-Phragmén outcome has exactly `k` members.
+-/
+theorem is_seq_phragmen_outcome.card_eq_k {inst : ABCInstance V C k} {W : Finset C}
+    (hW : inst.is_seq_phragmen_outcome W)
+    (hsupp : k ≤ (Finset.univ.filter fun c => (inst.supporters c).Nonempty).card) :
+    W.card = k := by
+  obtain ⟨w, rfl, hle, hstuck⟩ := hW
+  rw [w.committee_card]
+  by_contra hne
+  have hlt : w.num_rounds < k := lt_of_le_of_ne hle hne
+  have hsub : (Finset.univ.filter fun c => (inst.supporters c).Nonempty) ⊆ w.committee := by
+    intro c hc
+    by_contra hcw
+    exact (Finset.nonempty_iff_ne_empty.mp (Finset.mem_filter.mp hc).2) (hstuck hlt c hcw)
+  have hcard := Finset.card_le_card hsub
+  rw [w.committee_card] at hcard
+  omega
 
 /--
 Loads at the start of rounds are pointwise non-decreasing across time.
