@@ -168,7 +168,9 @@ strictly prefers T to W (i.e., u_i(T) > u_i(W)).
 theorem pav_winner_in_disjoint_core (inst : ABCInstance V C k) (W : Finset C)
     (h_winner : inst.is_pav_winner W) : inst.is_in_disjoint_core W := by
   obtain ⟨hW_sub, h_card, h_max⟩ := h_winner
-  intro S T l hS_sub hT_sub hT_disj hl_pos ⟨h_large, hT_card⟩
+  intro S T l hT_disj hl_pos ⟨h_large, hT_card⟩
+  have hS_sub : S ⊆ inst.voters := Finset.subset_univ _
+  have hT_sub : T ⊆ inst.candidates := Finset.subset_univ _
   -- We prove the contrapositive: if all voters in S strictly prefer T, derive contradiction
   by_contra h_neg
   push_neg at h_neg

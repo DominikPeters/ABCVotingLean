@@ -831,7 +831,9 @@ lemma delta_sum_nonpos_of_local_pav (inst : ABCInstance V C k) (W T : Finset C)
 theorem local_pav_in_core [Nonempty V] (inst : ABCInstance V C k) (W : Finset C)
     (hW : inst.is_local_pav_winner W) (hk : k ≤ 7) :
     inst.is_in_core W := by
-  intro S T l hS_sub hT_sub hl ⟨h_large, hT_card⟩
+  intro S T l hl ⟨h_large, hT_card⟩
+  have hS_sub : S ⊆ inst.voters := Finset.subset_univ _
+  have hT_sub : T ⊆ inst.candidates := Finset.subset_univ _
   -- We need to find a voter in S who doesn't strictly prefer T to W
   by_contra h_all_prefer
   push_neg at h_all_prefer

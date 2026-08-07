@@ -25,8 +25,6 @@ Note: We do not require W.card = k.
 -/
 def is_in_core (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (T : Finset C) (l : ℕ),
-    S ⊆ inst.voters →
-    T ⊆ inst.candidates →
     l ≥ 1 →
     inst.is_l_large S l ∧ T.card ≤ l →
     ∃ i ∈ S, (W ∩ inst.approves i).card ≥ (T ∩ inst.approves i).card
@@ -40,8 +38,6 @@ that are not already in the committee.
 -/
 def is_in_disjoint_core (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (T : Finset C) (l : ℕ),
-    S ⊆ inst.voters →
-    T ⊆ inst.candidates →
     Disjoint W T →
     l ≥ 1 →
     inst.is_l_large S l ∧ T.card ≤ l →
@@ -62,8 +58,6 @@ by Munagala, Shen, Wang (WINE 2022)
 -/
 def is_in_sub_core (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (T : Finset C),
-    S ⊆ inst.voters →
-    T ⊆ inst.candidates →
     S.Nonempty →
     T.card * inst.voters.card ≤ S.card * k →
     ∃ i ∈ S, ¬((W ∩ inst.approves i) ⊂ (T ∩ inst.approves i))

@@ -519,8 +519,8 @@ EJR is preserved under supersets: enlarging a committee cannot break EJR.
 -/
 lemma is_ejr_mono (inst : ABCInstance V C k) {W W' : Finset C} (hWW' : W ⊆ W')
     (h : inst.is_ejr W) : inst.is_ejr W' := by
-  intro S l hS hl hcoh
-  obtain ⟨i, hi, hu⟩ := h S l hS hl hcoh
+  intro S l hl hcoh
+  obtain ⟨i, hi, hu⟩ := h S l hl hcoh
   exact ⟨i, hi, le_trans hu (Finset.card_le_card
     (Finset.inter_subset_inter hWW' (Finset.Subset.refl _)))⟩
 

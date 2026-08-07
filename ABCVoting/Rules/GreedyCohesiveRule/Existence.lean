@@ -374,8 +374,8 @@ FJR is preserved under supersets: enlarging a committee cannot break FJR.
 -/
 lemma is_fjr_mono (inst : ABCInstance V C k) {W W' : Finset C}
     (hWW' : W ⊆ W') (h : inst.is_fjr W) : inst.is_fjr W' := by
-  intro S T l β hS hT hl hβ hcond
-  obtain ⟨i, hi, hu⟩ := h S T l β hS hT hl hβ hcond
+  intro S T l β hl hβ hcond
+  obtain ⟨i, hi, hu⟩ := h S T l β hl hβ hcond
   exact ⟨i, hi, le_trans hu (utility_mono_subset inst W W' i hWW')⟩
 
 /--

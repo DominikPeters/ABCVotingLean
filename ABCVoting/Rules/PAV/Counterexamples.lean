@@ -133,14 +133,6 @@ def T : Finset Candidate := {0, 1, 2, 3}
 /-- The supporting voter set S = {v₁, v₂} (indices 0, 1). -/
 def S : Finset Voter := {0, 1}
 
-lemma T_subset_candidates : T ⊆ candidates := by
-  intro c _
-  exact Finset.mem_univ c
-
-lemma S_subset_voters : S ⊆ voters := by
-  intro v _
-  exact Finset.mem_univ v
-
 lemma T_card : T.card = 4 := by decide
 
 lemma S_card : S.card = 2 := by decide
@@ -198,7 +190,7 @@ and all voters in S strictly prefer T to W (utility 3 vs 2).
 theorem W_not_in_core : ¬inst.is_in_core W := by
   intro h_core
   -- Apply the core definition with S, T, l = 4
-  have h := h_core S T 4 S_subset_voters T_subset_candidates (by norm_num)
+  have h := h_core S T 4 (by norm_num)
     ⟨S_is_4_large, by simp only [T_card]; norm_num⟩
   -- This gives us some voter in S who weakly prefers W to T
   obtain ⟨v, hv_in_S, hv_util⟩ := h

@@ -87,7 +87,7 @@ theorem is_in_core_of_compressed_budget_core
     [Nonempty V] (inst : ABCInstance V C k) (W : Finset C)
     (hcore : IsInBudgetCore (compressedInstance inst) (compressedBudget inst) W) :
     inst.is_in_core W := by
-  intro S T l hS_sub hT_sub hl hlarge
+  intro S T l hl hlarge
   rcases hlarge with ⟨hlarge, hT_card⟩
   let Stypes : Finset (ApprovalSetType inst) :=
     S.image fun i => ⟨inst.approves i, by simp [approvalSets]⟩
@@ -133,7 +133,7 @@ theorem is_in_core_of_compressed_budget_core
   rcases hcore with ⟨_hW_sub, _hW_card, hstable⟩
   obtain ⟨A, hAStypes, hAutil⟩ :=
     hstable Stypes T (by intro A _hA; simp)
-      (by simpa [compressedInstance] using hT_sub) hStypes_nonempty hbudget
+      (by intro c _hc; simp [compressedInstance]) hStypes_nonempty hbudget
   rcases Finset.mem_image.mp hAStypes with ⟨i, hiS, hiA⟩
   refine ⟨i, hiS, ?_⟩
   have hAi : A.1 = inst.approves i := by

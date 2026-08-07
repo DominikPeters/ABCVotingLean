@@ -552,7 +552,8 @@ theorem mes_satisfies_ejr (inst : ABCInstance V C k) (W : Finset C)
   obtain ⟨w, hw⟩ := h_mes
   -- EJR property: for every ℓ-cohesive group S, some voter has ≥ ℓ representatives
   unfold is_ejr
-  intro S ℓ hS_voters hℓ_pos hS_cohesive
+  intro S ℓ hℓ_pos hS_cohesive
+  have hS_voters : S ⊆ inst.voters := Finset.subset_univ _
   -- By contradiction: suppose every voter in S has < ℓ representatives
   by_contra h_no_reps
   push_neg at h_no_reps

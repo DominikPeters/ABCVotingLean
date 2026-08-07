@@ -65,7 +65,8 @@ Assume for contradiction that every voter in S has utility < ℓ in W.
 theorem pav_winner_satisfies_ejr_plus (inst : ABCInstance V C k) (W : Finset C)
     (h_winner : inst.is_pav_winner W) : inst.is_ejr_plus W := by
   obtain ⟨hW_sub, h_card, h_max⟩ := h_winner
-  intro S l hS_sub hl ⟨h_large, c, hc_cand, hS_approves⟩
+  intro S l hl ⟨h_large, c, hc_cand, hS_approves⟩
+  have hS_sub : S ⊆ inst.voters := Finset.subset_univ _
   by_contra h_neg
   push_neg at h_neg
   let W' := W ∪ {c}

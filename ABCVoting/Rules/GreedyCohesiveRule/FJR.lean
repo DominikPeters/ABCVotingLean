@@ -92,7 +92,9 @@ theorem gcr_satisfies_fjr {inst : ABCInstance V C k} (w : GCRWitness V C inst) :
     inst.is_fjr w.final_committee := by
   classical
   -- Proof by contradiction
-  intro S T l β hS_voters hT_cand hl_pos hβ_pos ⟨h_large, h_T_small, h_approves⟩
+  intro S T l β hl_pos hβ_pos ⟨h_large, h_T_small, h_approves⟩
+  have hS_voters : S ⊆ inst.voters := Finset.subset_univ _
+  have hT_cand : T ⊆ inst.candidates := Finset.subset_univ _
   -- We need to show: ∃ i ∈ S, (w.final_committee ∩ inst.approves i).card ≥ β
 
   -- Suppose for contradiction that no voter in S has utility ≥ β

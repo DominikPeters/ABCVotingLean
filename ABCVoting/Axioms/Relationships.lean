@@ -24,7 +24,7 @@ Suppose W satisfies EJR+ and S is ℓ-cohesive.
 -/
 theorem ejr_plus_implies_ejr [Nonempty V] (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_ejr_plus W → inst.is_ejr W := by
-  intro h_ejr_plus S l h_S_subset hl_pos ⟨h_large, h_common⟩
+  intro h_ejr_plus S l hl_pos ⟨h_large, h_common⟩
   -- Either all common approvals are in W, or some is missing
   by_cases h_sub : inst.common_approvals S ⊆ W
   -- Case 1: All common approvals in W → any voter in S has ≥ l in W
@@ -35,7 +35,7 @@ theorem ejr_plus_implies_ejr [Nonempty V] (inst : ABCInstance V C k) (W : Finset
   -- Case 2: Some common approval c ∉ W → apply EJR+
   · obtain ⟨c, hc_common, hc_not_in_W⟩ := Finset.not_subset.mp h_sub
     have hc := (mem_common_approvals_iff inst S c).mp hc_common
-    exact h_ejr_plus S l h_S_subset hl_pos
+    exact h_ejr_plus S l hl_pos
       ⟨h_large, c, Finset.mem_sdiff.mpr ⟨hc.1, hc_not_in_W⟩, hc.2⟩
 
 /--
@@ -43,8 +43,8 @@ EJR implies JR: JR is the special case of EJR with ℓ = 1.
 -/
 theorem ejr_implies_jr (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_ejr W → inst.is_jr W := by
-  intro h_ejr S h_S_subset h_cond
-  exact h_ejr S 1 h_S_subset (le_refl 1) h_cond
+  intro h_ejr S h_cond
+  exact h_ejr S 1 (le_refl 1) h_cond
 
 /--
 EJR implies PJR: If some voter has utility ≥ ℓ, then the coalition's
@@ -52,8 +52,8 @@ coverage is also ≥ ℓ (since that voter's approved candidates are in the unio
 -/
 theorem ejr_implies_pjr (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_ejr W → inst.is_pjr W := by
-  intro h_ejr S l h_S_subset hl_pos h_cond
-  obtain ⟨i, hi_in_S, hi_util⟩ := h_ejr S l h_S_subset hl_pos h_cond
+  intro h_ejr S l hl_pos h_cond
+  obtain ⟨i, hi_in_S, hi_util⟩ := h_ejr S l hl_pos h_cond
   -- The voter i's approved candidates in W are a subset of the coalition's coverage
   calc (W ∩ inst.union_approvals S).card
       ≥ (W ∩ inst.approves i).card := by
@@ -68,7 +68,7 @@ PJR+ implies PJR: Same structure as EJR+ implies EJR.
 -/
 theorem pjr_plus_implies_pjr [Nonempty V] (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_pjr_plus W → inst.is_pjr W := by
-  intro h_pjr_plus S l h_S_subset hl_pos ⟨h_large, h_common⟩
+  intro h_pjr_plus S l hl_pos ⟨h_large, h_common⟩
   by_cases h_sub : inst.common_approvals S ⊆ W
   -- Case 1: All common approvals in W → coalition coverage ≥ l
   · obtain ⟨i, hi⟩ := l_large_nonempty inst S l hl_pos Fintype.card_pos h_large
@@ -85,7 +85,7 @@ theorem pjr_plus_implies_pjr [Nonempty V] (inst : ABCInstance V C k) (W : Finset
   -- Case 2: Some common approval c ∉ W → apply PJR+
   · obtain ⟨c, hc_common, hc_not_in_W⟩ := Finset.not_subset.mp h_sub
     have hc := (mem_common_approvals_iff inst S c).mp hc_common
-    exact h_pjr_plus S l h_S_subset hl_pos
+    exact h_pjr_plus S l hl_pos
       ⟨h_large, c, Finset.mem_sdiff.mpr ⟨hc.1, hc_not_in_W⟩, hc.2⟩
 
 /--
@@ -94,8 +94,8 @@ all possible alternatives T, while the disjoint core only considers T disjoint f
 -/
 theorem core_implies_disjoint_core (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_in_core W → inst.is_in_disjoint_core W := by
-  intro h_core S T l h_S_subset h_T_subset _ hl_pos h_cond
-  exact h_core S T l h_S_subset h_T_subset hl_pos h_cond
+  intro h_core S T l _ hl_pos h_cond
+  exact h_core S T l hl_pos h_cond
 
 /--
 Core implies Sub-core: If W is in the core, then W is in the sub-core.
@@ -109,7 +109,7 @@ by Munagala, Shen, Wang (WINE 2022)
 -/
 theorem core_implies_sub_core (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_in_core W → inst.is_in_sub_core W := by
-  intro h_core S T h_S_subset h_T_subset h_S_nonempty h_size_cond
+  intro h_core S T h_S_nonempty h_size_cond
   by_cases hT_empty : T = ∅
   · -- T is empty: T ∩ A_i = ∅, and nothing is a proper subset of ∅
     obtain ⟨i, hi⟩ := h_S_nonempty
@@ -119,7 +119,7 @@ theorem core_implies_sub_core (inst : ABCInstance V C k) (W : Finset C) :
     have hT_card_pos : T.card ≥ 1 :=
       Finset.one_le_card.mpr (Finset.nonempty_iff_ne_empty.mpr hT_empty)
     have h_l_large : inst.is_l_large S T.card := h_size_cond
-    obtain ⟨i, hi, h_card_ge⟩ := h_core S T T.card h_S_subset h_T_subset hT_card_pos
+    obtain ⟨i, hi, h_card_ge⟩ := h_core S T T.card hT_card_pos
       ⟨h_l_large, le_refl _⟩
     -- If |W ∩ A_i| ≥ |T ∩ A_i|, then ¬(W ∩ A_i ⊊ T ∩ A_i)
     exact ⟨i, hi, fun h_ssubset => (Finset.card_lt_card h_ssubset).not_ge h_card_ge⟩
@@ -130,8 +130,8 @@ then that voter has u_i(W) ≥ β.
 -/
 theorem core_implies_fjr (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_in_core W → inst.is_fjr W := by
-  intro h_core S T l β h_S_subset h_T_subset hl_pos hβ_pos ⟨h_large, h_T_small, h_all_β⟩
-  obtain ⟨i, hi_in_S, hi_pref⟩ := h_core S T l h_S_subset h_T_subset hl_pos ⟨h_large, h_T_small⟩
+  intro h_core S T l β hl_pos hβ_pos ⟨h_large, h_T_small, h_all_β⟩
+  obtain ⟨i, hi_in_S, hi_pref⟩ := h_core S T l hl_pos ⟨h_large, h_T_small⟩
   refine ⟨i, hi_in_S, ?_⟩
   calc (W ∩ inst.approves i).card
       ≥ (T ∩ inst.approves i).card := hi_pref
@@ -145,27 +145,24 @@ u_i(T) ≥ ℓ.
 -/
 theorem fjr_implies_ejr (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_fjr W → inst.is_ejr W := by
-  intro h_fjr S l h_S_subset hl_pos ⟨h_large, h_common⟩
+  intro h_fjr S l hl_pos ⟨h_large, h_common⟩
   -- Take T to be a subset of common_approvals of size exactly l
   obtain ⟨T, hT_sub, hT_card⟩ := Finset.exists_subset_card_eq h_common
-  have hT_cand : T ⊆ inst.candidates := by
-    intro c hc
-    exact ((mem_common_approvals_iff inst S c).mp (hT_sub hc)).1
   have hT_all_l : ∀ i ∈ S, (inst.approves i ∩ T).card ≥ l := by
     intro i hi
     have : T ⊆ inst.approves i := by
       intro c hc
       exact ((mem_common_approvals_iff inst S c).mp (hT_sub hc)).2 i hi
     simp only [inter_eq_right.mpr this, hT_card, le_refl]
-  exact h_fjr S T l l h_S_subset hT_cand hl_pos hl_pos ⟨h_large, hT_card.le, hT_all_l⟩
+  exact h_fjr S T l l hl_pos hl_pos ⟨h_large, hT_card.le, hT_all_l⟩
 
 /--
 FJR implies FPJR: Same argument as EJR implies PJR.
 -/
 theorem fjr_implies_fpjr (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_fjr W → inst.is_fpjr W := by
-  intro h_fjr S T l β h_S_subset h_T_subset hl_pos hβ_pos h_cond
-  obtain ⟨i, hi_in_S, hi_util⟩ := h_fjr S T l β h_S_subset h_T_subset hl_pos hβ_pos h_cond
+  intro h_fjr S T l β hl_pos hβ_pos h_cond
+  obtain ⟨i, hi_in_S, hi_util⟩ := h_fjr S T l β hl_pos hβ_pos h_cond
   calc (W ∩ inst.union_approvals S).card
       ≥ (W ∩ inst.approves i).card := by
         apply Finset.card_le_card
@@ -180,18 +177,15 @@ and β = ℓ.
 -/
 theorem fpjr_implies_pjr (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_fpjr W → inst.is_pjr W := by
-  intro h_fpjr S l h_S_subset hl_pos ⟨h_large, h_common⟩
+  intro h_fpjr S l hl_pos ⟨h_large, h_common⟩
   obtain ⟨T, hT_sub, hT_card⟩ := Finset.exists_subset_card_eq h_common
-  have hT_cand : T ⊆ inst.candidates := by
-    intro c hc
-    exact ((mem_common_approvals_iff inst S c).mp (hT_sub hc)).1
   have hT_all_l : ∀ i ∈ S, (inst.approves i ∩ T).card ≥ l := by
     intro i hi
     have : T ⊆ inst.approves i := by
       intro c hc
       exact ((mem_common_approvals_iff inst S c).mp (hT_sub hc)).2 i hi
     simp only [inter_eq_right.mpr this, hT_card, le_refl]
-  exact h_fpjr S T l l h_S_subset hT_cand hl_pos hl_pos ⟨h_large, hT_card.le, hT_all_l⟩
+  exact h_fpjr S T l l hl_pos hl_pos ⟨h_large, hT_card.le, hT_all_l⟩
 
 -- ============================================================================
 -- PRICEABILITY IMPLIES PJR+
@@ -366,7 +360,8 @@ Suppose W is priceable with budget b and price system p, and assume for contradi
 theorem priceable_implies_pjr_plus (inst : ABCInstance V C k) (W : Finset C)
     (hW_card : W.card = k) (hW_sub : W ⊆ inst.candidates) :
     inst.is_priceable W → inst.is_pjr_plus W := by
-  intro ⟨b, p, hb_nonneg, hvalid, hexhaust⟩ S l hS_sub hl_pos ⟨h_large, h_c⟩
+  intro ⟨b, p, hb_nonneg, hvalid, hexhaust⟩ S l hl_pos ⟨h_large, h_c⟩
+  have hS_sub : S ⊆ inst.voters := Finset.subset_univ _
   -- Prove by contradiction: assume coverage < l
   by_contra h_not_pjr
   push_neg at h_not_pjr
@@ -933,8 +928,9 @@ by Munagala, Shen, Wang (WINE 2022), Proposition 7.3
 -/
 theorem weakly_priceable_implies_sub_core (inst : ABCInstance V C k) (W : Finset C) :
     inst.is_weakly_priceable W → inst.is_in_sub_core W := by
-  intro ⟨p, h_nonneg, h_bounded, h_exhaust⟩
-         S T h_S_sub h_T_sub h_S_nonempty h_size
+  intro ⟨p, h_nonneg, h_bounded, h_exhaust⟩ S T h_S_nonempty h_size
+  have h_S_sub : S ⊆ inst.voters := Finset.subset_univ _
+  have h_T_sub : T ⊆ inst.candidates := Finset.subset_univ _
   -- Prove by contradiction: assume all voters in S strictly prefer T to W
   by_contra h_all_prefer
   push_neg at h_all_prefer

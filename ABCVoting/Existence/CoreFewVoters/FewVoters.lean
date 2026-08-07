@@ -51,7 +51,9 @@ theorem is_in_core_of_equal_budget_core
     (hcore : IsInBudgetCore inst (equalBudget V k) W) :
     inst.is_in_core W := by
   rcases hcore with ⟨_hW_sub, _hW_card, hstable⟩
-  intro S T l hS_sub hT_sub hl hlarge
+  intro S T l hl hlarge
+  have hS_sub : S ⊆ inst.voters := Finset.subset_univ _
+  have hT_sub : T ⊆ inst.candidates := Finset.subset_univ _
   rcases hlarge with ⟨hlarge, hT_card⟩
   refine hstable S T hS_sub hT_sub ?_ ?_
   · exact inst.l_large_nonempty S l hl Fintype.card_pos hlarge

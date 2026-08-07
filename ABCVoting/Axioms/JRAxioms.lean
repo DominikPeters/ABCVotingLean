@@ -21,7 +21,6 @@ Note: We do not require W.card = k.
 -/
 def is_jr (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V),
-    S ⊆ inst.voters →
     inst.is_l_large S 1 ∧ (inst.common_approvals S).card ≥ 1 →
     ∃ i ∈ S, (W ∩ inst.approves i).card ≥ 1
 
@@ -42,7 +41,6 @@ of an EJR committee preserves EJR.
 -/
 def is_ejr (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (l : ℕ),
-    S ⊆ inst.voters →
     l ≥ 1 →
     inst.is_l_large S l ∧ (inst.common_approvals S).card ≥ l →
     ∃ i ∈ S, (W ∩ inst.approves i).card ≥ l
@@ -60,7 +58,6 @@ Note: PJR is weaker than EJR since max utility ≥ ℓ implies collective covera
 -/
 def is_pjr (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (l : ℕ),
-    S ⊆ inst.voters →
     l ≥ 1 →
     inst.is_l_large S l ∧ (inst.common_approvals S).card ≥ l →
     (W ∩ inst.union_approvals S).card ≥ l
@@ -77,7 +74,6 @@ Note: Like EJR, we do not require W.card = k.
 -/
 def is_ejr_plus (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (l : ℕ),
-    S ⊆ inst.voters →
     l ≥ 1 →
     inst.is_l_large S l ∧
     (∃ c ∈ inst.candidates \ W, ∀ i ∈ S, c ∈ inst.approves i) →
@@ -95,7 +91,6 @@ Note: Like PJR, we do not require W.card = k.
 -/
 def is_pjr_plus (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (l : ℕ),
-    S ⊆ inst.voters →
     l ≥ 1 →
     inst.is_l_large S l ∧
     (∃ c ∈ inst.candidates \ W, ∀ i ∈ S, c ∈ inst.approves i) →
@@ -114,8 +109,6 @@ Note: We do not require W.card = k.
 -/
 def is_fjr (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (T : Finset C) (l β : ℕ),
-    S ⊆ inst.voters →
-    T ⊆ inst.candidates →
     l ≥ 1 →
     β ≥ 1 →
     inst.is_l_large S l ∧ T.card ≤ l ∧ (∀ i ∈ S, (inst.approves i ∩ T).card ≥ β) →
@@ -134,8 +127,6 @@ Note: We do not require W.card = k.
 -/
 def is_fpjr (inst : ABCInstance V C k) (W : Finset C) : Prop :=
   ∀ (S : Finset V) (T : Finset C) (l β : ℕ),
-    S ⊆ inst.voters →
-    T ⊆ inst.candidates →
     l ≥ 1 →
     β ≥ 1 →
     inst.is_l_large S l ∧ T.card ≤ l ∧ (∀ i ∈ S, (inst.approves i ∩ T).card ≥ β) →
