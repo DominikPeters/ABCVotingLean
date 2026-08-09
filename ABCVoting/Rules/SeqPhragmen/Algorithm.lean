@@ -1,4 +1,9 @@
-/-
+import ABCVoting.Rules.SeqPhragmen.Defs
+import ABCVoting.Axioms.Efficiency
+import Mathlib.Data.Finset.Sort
+import Mathlib.Data.List.MinMax
+
+/-!
 # Sequential Phragmén: Algorithm Implementation
 
 This file provides a computable implementation of the Sequential Phragmén
@@ -21,11 +26,6 @@ Sequential Phragmén iteratively selects candidates:
 - Brill, Freeman, Janson, Lackner. "Phragmén's Voting Methods and Justified
   Representation". Mathematical Programming, 203: 47-76, 2024.
 -/
-
-import ABCVoting.Rules.SeqPhragmen.Defs
-import ABCVoting.Axioms.Efficiency
-import Mathlib.Data.Finset.Sort
-import Mathlib.Data.List.MinMax
 
 open Finset BigOperators
 
@@ -206,7 +206,7 @@ lemma mem_approvedCandidates_iff_supporters_nonempty (inst : ABCInstance V C k) 
   · intro hc
     rcases Finset.mem_biUnion.mp hc with ⟨v, hv, hcv⟩
     refine ⟨v, ?_⟩
-    simp [supporters, hv, hcv]
+    simp [supporters, hcv]
   · intro hsup
     rcases hsup with ⟨v, hv⟩
     have hv' : v ∈ inst.voters := (Finset.mem_filter.mp hv).1
@@ -271,9 +271,7 @@ lemma seq_phragmen_find_best_candidate_some_of_exists (inst : ABCInstance V C k)
     simp [hpos]
   have hne : candidates_with_s ≠ [] := by
     intro hnil
-    have : (c, s_value_rat (compute_s_value inst loads c)) ∈ ([] : List (C × ℚ)) := by
-      simpa [hnil] using hmem
-    simpa using this
+    simp [hnil] at hmem
   have hargmin_ne :
       candidates_with_s.argmin (fun cs => cs.2) ≠ none := by
     intro hnone
@@ -317,7 +315,7 @@ lemma seq_phragmen_find_best_candidate_mem (inst : ABCInstance V C k) (loads : V
             available) = none := by
       simpa [hcandidates] using hlist
     have : False := by
-      simpa [hlist'] using h
+      simp [hlist'] at h
     exact this.elim
   | some cs =>
     rcases cs with ⟨c', s'⟩
@@ -329,8 +327,10 @@ lemma seq_phragmen_find_best_candidate_mem (inst : ABCInstance V C k) (loads : V
               if s.2 > 0 then some (c, s_value_rat s) else none)
             available) = some (c', s') := by
       simpa [hcandidates] using hlist
-    simp [hlist'] at h
-    rcases h with ⟨hc, hs⟩
+    have hpair : (c', s') = (c, s) := by
+      simpa only [hlist', Option.some.injEq] using h
+    have hc : c' = c := congrArg Prod.fst hpair
+    have hs : s' = s := congrArg Prod.snd hpair
     have hc_mem : (c, s) ∈ candidates_with_s := by
       have hc_mem' : (c', s') ∈ candidates_with_s := by
         have : (c', s') ∈ candidates_with_s.argmin (fun cs => cs.2) := by
@@ -340,8 +340,10 @@ lemma seq_phragmen_find_best_candidate_mem (inst : ABCInstance V C k) (loads : V
     have hc_avail : c ∈ available := by
       rcases List.mem_filterMap.mp hc_mem with ⟨a, ha_mem, ha_eq⟩
       by_cases hpos : (compute_s_value inst loads a).2 > 0
-      · simp [hpos] at ha_eq
-        rcases ha_eq with ⟨ha, _⟩
+      · have hpair' :
+            (a, s_value_rat (compute_s_value inst loads a)) = (c, s) := by
+          simpa only [hpos, ↓reduceIte, Option.some.injEq] using ha_eq
+        have ha : a = c := congrArg Prod.fst hpair'
         subst ha
         simpa using ha_mem
       · simp [hpos] at ha_eq
@@ -371,7 +373,7 @@ lemma seq_phragmen_find_best_candidate_supporters_nonempty (inst : ABCInstance V
             available) = none := by
       simpa [hcandidates] using hlist
     have : False := by
-      simpa [hlist'] using h
+      simp [hlist'] at h
     exact this.elim
   | some cs =>
     rcases cs with ⟨c', s'⟩
@@ -383,8 +385,10 @@ lemma seq_phragmen_find_best_candidate_supporters_nonempty (inst : ABCInstance V
               if s.2 > 0 then some (c, s_value_rat s) else none)
             available) = some (c', s') := by
       simpa [hcandidates] using hlist
-    simp [hlist'] at h
-    rcases h with ⟨hc, hs⟩
+    have hpair : (c', s') = (c, s) := by
+      simpa only [hlist', Option.some.injEq] using h
+    have hc : c' = c := congrArg Prod.fst hpair
+    have hs : s' = s := congrArg Prod.snd hpair
     have hc_mem : (c, s) ∈ candidates_with_s := by
       have hc_mem' : (c', s') ∈ candidates_with_s := by
         have : (c', s') ∈ candidates_with_s.argmin (fun cs => cs.2) := by
@@ -424,7 +428,7 @@ lemma seq_phragmen_find_best_candidate_value (inst : ABCInstance V C k) (loads :
             available) = none := by
       simpa [hcandidates] using hlist
     have : False := by
-      simpa [hlist'] using h
+      simp [hlist'] at h
     exact this.elim
   | some cs =>
     rcases cs with ⟨c', s'⟩
@@ -436,16 +440,21 @@ lemma seq_phragmen_find_best_candidate_value (inst : ABCInstance V C k) (loads :
               if s.2 > 0 then some (c, s_value_rat s) else none)
             available) = some (c', s') := by
       simpa [hcandidates] using hlist
-    simp [hlist'] at h
-    rcases h with ⟨hc, hs⟩
+    have hpair : (c', s') = (c, s) := by
+      simpa only [hlist', Option.some.injEq] using h
+    have hc : c' = c := congrArg Prod.fst hpair
+    have hs : s' = s := congrArg Prod.snd hpair
     have hmem' : (c', s') ∈ candidates_with_s := by
       have : (c', s') ∈ candidates_with_s.argmin (fun cs => cs.2) := by
         simp [hlist]
       exact List.argmin_mem (f := fun cs => cs.2) this
     rcases List.mem_filterMap.mp hmem' with ⟨a, ha_mem, ha_eq⟩
     by_cases hpos : (compute_s_value inst loads a).2 > 0
-    · simp [hpos] at ha_eq
-      rcases ha_eq with ⟨ha, hs'⟩
+    · have hpair' :
+          (a, s_value_rat (compute_s_value inst loads a)) = (c', s') := by
+        simpa only [hpos, ↓reduceIte, Option.some.injEq] using ha_eq
+      have ha : a = c' := congrArg Prod.fst hpair'
+      have hs' : s_value_rat (compute_s_value inst loads a) = s' := congrArg Prod.snd hpair'
       subst ha
       simpa [hc, hs] using hs'.symm
     · simp [hpos] at ha_eq
@@ -486,7 +495,7 @@ lemma seq_phragmen_find_best_candidate_minimal (inst : ABCInstance V C k) (loads
             available) = none := by
       simpa [hcandidates] using hlist
     have : False := by
-      simpa [hlist'] using h
+      simp [hlist'] at h
     exact this.elim
   | some cs =>
     rcases cs with ⟨cmin, smin⟩
@@ -498,8 +507,10 @@ lemma seq_phragmen_find_best_candidate_minimal (inst : ABCInstance V C k) (loads
               if s.2 > 0 then some (c, s_value_rat s) else none)
             available) = some (cmin, smin) := by
       simpa [hcandidates] using hlist
-    simp [hlist'] at h
-    rcases h with ⟨hc, hs⟩
+    have hpair : (cmin, smin) = (c, s) := by
+      simpa only [hlist', Option.some.injEq] using h
+    have hc : cmin = c := congrArg Prod.fst hpair
+    have hs : smin = s := congrArg Prod.snd hpair
     have hmem : (c, s) ∈ candidates_with_s := by
       have hmem' : (cmin, smin) ∈ candidates_with_s := by
         have : (cmin, smin) ∈ candidates_with_s.argmin (fun cs => cs.2) := by
@@ -662,25 +673,23 @@ def seq_phragmen_witness_of_steps (inst : ABCInstance V C k) (m : ℕ)
       -- unfold the next state and use the defining step
       have hne : (seq_phragmen_state_at inst t.val).rounds_remaining ≠ 0 :=
         Nat.ne_of_gt hrounds
-      simpa [seq_phragmen_state_at, round_of_step, seq_phragmen_round_of_state,
+      simp [seq_phragmen_state_at, round_of_step, seq_phragmen_round_of_state,
         seq_phragmen_step, hbest, hne]
   · intro t ht
     cases hsteps t with
     | mk c s hbest hloads hle hrounds =>
       have hne : (seq_phragmen_state_at inst t.val).rounds_remaining ≠ 0 :=
         Nat.ne_of_gt hrounds
-      simpa [seq_phragmen_state_at, round_of_step, seq_phragmen_round_of_state,
+      simp [seq_phragmen_state_at, round_of_step, seq_phragmen_round_of_state,
         seq_phragmen_step, hbest, hne]
   · by_cases hk : m > 0
     · simp [hk]
     · simp [hk]
 
-omit [LinearOrder C] in
 @[simp] lemma round_of_step_selected (inst : ABCInstance V C k)
     (state : SeqPhragmenState V C k inst) (step : StepData inst state) :
     (round_of_step inst state step).selected = step.c := rfl
 
-omit [LinearOrder C] in
 @[simp] lemma round_of_step_already_selected (inst : ABCInstance V C k)
     (state : SeqPhragmenState V C k inst) (step : StepData inst state) :
     (round_of_step inst state step).already_selected = state.selected := rfl
@@ -708,7 +717,7 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
     | zero =>
         have hsubset : (∅ : Finset C) ⊆ inst.approvedCandidates := by
           intro c hc
-          simpa using hc
+          simp at hc
         have hcard : (∅ : Finset C).card < k := by
           simpa using hn
         have hex :=
@@ -755,7 +764,7 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
               { loads := update_loads inst (seq_phragmen_state_at inst n).loads c s
                 selected := (seq_phragmen_state_at inst n).selected ∪ {c}
                 rounds_remaining := (seq_phragmen_state_at inst n).rounds_remaining - 1 } := by
-          simpa [seq_phragmen_state_at, seq_phragmen_step, hbest, hne]
+          simp [seq_phragmen_state_at, seq_phragmen_step, hbest, hne]
         have hmem :=
           seq_phragmen_find_best_candidate_mem inst (seq_phragmen_state_at inst n).loads
             (seq_phragmen_state_at inst n).selected c s hbest
@@ -930,10 +939,10 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
         have hstate_succ :
             (seq_phragmen_state_at inst (s.val + 1)).selected =
               (seq_phragmen_state_at inst s.val).selected ∪ {c} := by
-          simpa [seq_phragmen_state_at, seq_phragmen_step, hbest, hne]
+          simp [seq_phragmen_state_at, seq_phragmen_step, hbest, hne]
         have hmem : c ∈ (seq_phragmen_state_at inst s.val).selected ∪ {c} := by
           exact Finset.mem_union.mpr (Or.inr (by simp))
-        simpa [round_of_step, seq_phragmen_round_of_state, hstate_succ] using hmem
+        simp [round_of_step, seq_phragmen_round_of_state, hstate_succ]
       · intro m hsm hm hmle
         have hmle' : m < k := lt_of_lt_of_le (Nat.lt_succ_self m) hmle
         have hmle'' : m ≤ k := le_trans (Nat.le_of_lt (Nat.lt_succ_self m)) hmle
@@ -946,7 +955,7 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
         have hsel_succ :
             (seq_phragmen_state_at inst (m + 1)).selected =
               (seq_phragmen_state_at inst m).selected ∪ {c} := by
-          simpa [seq_phragmen_state_at, seq_phragmen_step, hbest, hne]
+          simp [seq_phragmen_state_at, seq_phragmen_step, hbest, hne]
         have :
             (round_of_step inst (seq_phragmen_state_at inst s.val) (hsteps s)).selected ∈
               (seq_phragmen_state_at inst m).selected ∪ {c} := by
@@ -972,7 +981,7 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
         have hmem' :
             (round_of_step inst (seq_phragmen_state_at inst t.val) (hsteps t)).selected ∈
               (seq_phragmen_state_at inst t.val).selected := by
-          simpa [hEq] using hmem
+          exact hEq ▸ hmem
         have hmem'' :
             (round_of_step inst (seq_phragmen_state_at inst t.val) (hsteps t)).selected ∈
               (round_of_step inst (seq_phragmen_state_at inst t.val) (hsteps t)).already_selected := by
@@ -986,16 +995,15 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
         have hmem' :
             (round_of_step inst (seq_phragmen_state_at inst s.val) (hsteps s)).selected ∈
               (seq_phragmen_state_at inst s.val).selected := by
-          simpa [hEq] using hmem
+          exact hEq.symm ▸ hmem
         have hmem'' :
             (round_of_step inst (seq_phragmen_state_at inst s.val) (hsteps s)).selected ∈
               (round_of_step inst (seq_phragmen_state_at inst s.val) (hsteps s)).already_selected := by
           simpa [round_of_step, seq_phragmen_round_of_state] using hmem'
         exact (round_of_step inst (seq_phragmen_state_at inst s.val) (hsteps s)).selected_not_prior hmem''
   -- 3. Construct the witness from step data.
-  refine ⟨seq_phragmen_witness_of_steps inst hsteps hdistinct, ?_⟩
+  let w := seq_phragmen_witness_of_steps inst k hsteps hdistinct
   -- 4. Relate the witness committee to `seq_phragmen_algorithm`.
-  let w := seq_phragmen_witness_of_steps inst hsteps hdistinct
   have hcard_final :
       (seq_phragmen_state_at inst k).selected.card = k := by
     by_cases hk : k = 0
@@ -1016,7 +1024,7 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
         calc
           (seq_phragmen_state_at inst k).selected
               = (seq_phragmen_state_at inst (k - 1 + 1)).selected := by
-                  simpa [hk1]
+                  simp [hk1]
           _ = (seq_phragmen_state_at inst (k - 1)).selected ∪ {c} := by
                 simp [seq_phragmen_state_at, seq_phragmen_step, hbest, hne]
       have hmem :=
@@ -1028,29 +1036,33 @@ theorem seq_phragmen_algorithm_is_outcome_of_plentiful (inst : ABCInstance V C k
       calc
         (seq_phragmen_state_at inst k).selected.card
             = ((seq_phragmen_state_at inst (k - 1)).selected ∪ {c}).card := by
-                simpa [hstate_succ]
+                simp [hstate_succ]
         _ = (seq_phragmen_state_at inst (k - 1)).selected.card + 1 := by
               simp [hnot_mem]
         _ = k := by
-              simpa [hsteps_k, hks]
+              simp [hsteps_k, hks]
   have hcommittee_subset :
       w.committee ⊆ (seq_phragmen_state_at inst k).selected := by
     intro c hc
-    simp [SeqPhragmenWitness.committee] at hc
-    rcases hc with ⟨t, ht, rfl⟩
+    rw [SeqPhragmenWitness.committee] at hc
+    rcases Finset.mem_image.mp hc with ⟨t, _, rfl⟩
     have hmem :
         (round_of_step inst (seq_phragmen_state_at inst t.val) (hsteps t)).selected ∈
           (seq_phragmen_state_at inst k).selected :=
       selected_in_state t k t.isLt (Nat.le_refl k)
-    simpa [w, seq_phragmen_witness_of_steps] using hmem
+    change (hsteps t).c ∈ (seq_phragmen_state_at inst k).selected at hmem
+    exact hmem
   have hcommittee_card : w.committee.card = k :=
     SeqPhragmenWitness.committee_card (inst := inst) w
   have hfinal_card : (seq_phragmen_state_at inst k).selected.card = k := hcard_final
   have hcommittee_eq :
       w.committee = (seq_phragmen_state_at inst k).selected := by
     apply Finset.eq_of_subset_of_card_le hcommittee_subset
-    simpa [hcommittee_card, hfinal_card]
-  simpa [hcommittee_eq, seq_phragmen_algorithm]
+    omega
+  refine ⟨w, ?_, ?_⟩
+  · simp [hcommittee_eq, seq_phragmen_algorithm]
+  · -- 5. The witness is complete because it contains all `k` rounds.
+    simp [SeqPhragmenWitness.IsComplete, w, seq_phragmen_witness_of_steps]
 
 end ABCInstance
 
@@ -1072,7 +1084,6 @@ open ABCInstance Finset
 - k = 3
 - Expected: First b (s=1/3), then a (s=2/3), then c or d (tie at s=1)
 -/
-
 abbrev V := Fin 5
 abbrev C := Fin 4  -- a=0, b=1, c=2, d=3
 

@@ -1,4 +1,7 @@
-/-
+import ABCVoting.Rules.SeqPhragmen.Defs
+import ABCVoting.Axioms.Priceability
+
+/-!
 # Sequential Phragmén Satisfies Priceability
 
 This file proves that Sequential Phragmén outcomes are priceable.
@@ -18,9 +21,6 @@ This naturally yields a price system where:
 - Peters, Pierczyński, Skowron. "Proportional Participatory Budgeting with Cardinal Utilities"
 - Brill, Freeman, Janson, Lackner. "Phragmén's Voting Methods and Justified Representation"
 -/
-
-import ABCVoting.Rules.SeqPhragmen.Defs
-import ABCVoting.Axioms.Priceability
 
 open Finset BigOperators
 
@@ -479,15 +479,12 @@ lemma SeqPhragmenWitness.sum_load_diffs_telescope {inst : ABCInstance V C k}
     if hn : n > 0 ∧ n ≤ w.num_rounds then (w.rounds ⟨n - 1, by omega⟩).end_loads i
     else if n = 0 then 0
     else (w.rounds ⟨w.num_rounds - 1, Nat.sub_lt h Nat.one_pos⟩).end_loads i
-
   -- Prove f(0) = 0
   have hf0 : f 0 = 0 := by simp [f]
-
   -- Prove f(n) for valid n
   have hfn : ∀ n, (hn : 0 < n) → (hle : n ≤ w.num_rounds) → f n = (w.rounds ⟨n - 1, Nat.sub_one_lt_of_le hn hle⟩).end_loads i := by
     intro n hn hle
     simp only [f, hn, hle, and_self, ↓reduceDIte]
-
   -- Key: each term equals f(t+1) - f(t)
   have hterm : ∀ t : Fin w.num_rounds,
       (((w.rounds t).end_loads i : ℝ) - (w.rounds t).start_loads i) = f (t.val + 1) - f t.val := by
@@ -513,7 +510,7 @@ lemma SeqPhragmenWitness.sum_load_diffs_telescope {inst : ABCInstance V C k}
         have ht_eq : t = ⟨t.val - 1 + 1, by
           have := t.isLt
           have : t.val - 1 + 1 = t.val := Nat.sub_add_cancel (Nat.succ_le_of_lt ht_pos)
-          have hlt : t.val - 1 + 1 < w.num_rounds := by simpa [this] using t.isLt
+          have hlt : t.val - 1 + 1 < w.num_rounds := by simp [this]
           exact hlt
         ⟩ := by
           apply Fin.ext
@@ -521,7 +518,6 @@ lemma SeqPhragmenWitness.sum_load_diffs_telescope {inst : ABCInstance V C k}
         conv_lhs => rw [ht_eq]
         exact congrFun hlink.symm i
       rw [hstart]
-
   -- Rewrite the sum using hterm
   have hsum_eq : ∑ t : Fin w.num_rounds, (((w.rounds t).end_loads i : ℝ) - (w.rounds t).start_loads i) =
       ∑ t : Fin w.num_rounds, (f (t.val + 1) - f t.val) := by
@@ -529,11 +525,9 @@ lemma SeqPhragmenWitness.sum_load_diffs_telescope {inst : ABCInstance V C k}
     intro t _
     exact hterm t
   rw [hsum_eq]
-
   -- Now use Finset.sum_range_sub
   rw [Fin.sum_univ_eq_sum_range (fun t => f (t + 1) - f t) w.num_rounds]
   rw [Finset.sum_range_sub f w.num_rounds]
-
   -- Simplify f(num_rounds) - f(0)
   have hne : 0 < w.num_rounds := h
   rw [hfn w.num_rounds hne (le_refl _), hf0, sub_zero]
@@ -557,7 +551,7 @@ lemma SeqPhragmenWitness.already_selected_subset_committee {inst : ABCInstance V
       have hpos : w.num_rounds > 0 := hn
       have hinit : (w.rounds ⟨0, hn⟩).already_selected = ∅ := by
         simpa using w.initial_already_selected hpos
-      simpa [hinit] using hc
+      simp [hinit] at hc
     | succ n ih =>
       intro hn c hc
       let tpred : Fin w.num_rounds := ⟨n, Nat.lt_of_succ_lt hn⟩
@@ -599,7 +593,7 @@ lemma SeqPhragmenWitness.spending_eq_final_load {inst : ABCInstance V C k}
   · -- No rounds: spending = 0, final_load = 0
     simp only [not_lt, Nat.le_zero] at h
     have hfinal := w.final_loads_correct
-    simp only [h, not_lt_zero', ↓reduceDIte] at hfinal
+    simp only [h, not_lt_zero, ↓reduceDIte] at hfinal
     have hcomm_empty := w.committee_empty_of_no_rounds h
     have : ∀ c, c ∉ w.committee := by simp [hcomm_empty]
     simp only [this, dite_false, Finset.sum_const_zero, hfinal, Rat.cast_zero]
@@ -754,7 +748,7 @@ The Sequential Phragmén rule satisfies priceability.
 theorem seq_phragmen_satisfies_priceability :
     ∀ (inst : ABCInstance V C k) (W : Finset C),
       is_seq_phragmen_outcome inst W → inst.is_priceable W := by
-  intro inst W ⟨w, hw⟩
+  intro inst W ⟨w, hw, _⟩
   rw [← hw]
   exact seq_phragmen_outcome_is_priceable w
 
