@@ -2,13 +2,6 @@
 
 This repository contains a formalization of the theory of approval-based committee voting (ABC voting) in the Lean 4 proof assistant. It includes definitions and proofs of various voting rules, axioms, and their relationships.
 
-# Vendored Libraries
-
-* `Duality/` vendors the Lean sources from <https://github.com/madvorak/duality>
-  at base commit `b0787cb7a97bc7bc27e230e7dc1f06a62608ced7`, with local
-  compatibility edits for this repository's Lean toolchain. It is used by the
-  Dong-Lederer rational cone development via `Duality.FarkasBasic`.
-
 # Axioms
 
 * JR, PJR, EJR, EJR+, FJR, FPJR
@@ -35,11 +28,21 @@ This repository contains a formalization of the theory of approval-based committ
     * satisfies committee monotonicity
 * Greedy Cohesive Rule (GCR)
     * satisfies FJR, therefore FJR always exists
+* Harmonic Entropy
+    * always returns at least one committee
+    * every returned committee satisfies core, therefore core always exists
 
 # Impossibility Results
 
 * Peters' impossibility: No resolute ABC rule can satisfy strategyproofness, weak efficiency, and proportionality.
 * [Kluiving–de Vries–Vrijbergen–Boixel–Endriss impossibility](https://staff.fnwi.uva.nl/u.endriss/pubs/files/KluivingEtAlECAI2020.pdf): Analog of Peters' impossibility for irresolute rules.
+
+# Vendored Libraries
+
+* `Duality/` vendors the Lean sources from <https://github.com/madvorak/duality>
+  at base commit `b0787cb7a97bc7bc27e230e7dc1f06a62608ced7`, with local
+  compatibility edits for this repository's Lean toolchain. It is used by the
+  Dong-Lederer rational cone development via `Duality.FarkasBasic`.
 
 # Future Work
 

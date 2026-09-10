@@ -69,6 +69,7 @@ import ABCVoting.Rules.GreedyCohesiveRule.Existence
 -- ============================================================================
 
 import ABCVoting.Existence.CoreFewVoters
+import ABCVoting.Existence.Core
 
 -- ============================================================================
 -- IMPOSSIBILITY RESULTS
